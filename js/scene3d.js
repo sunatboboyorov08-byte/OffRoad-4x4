@@ -1,22 +1,15 @@
+// Steppe Ridge 4x4 — Three.js 3D Mountain World, 360° Orbit Camera, 10 Rivals & Particle Engine (Pure JS)
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import {
-  BiomePalette,
-  CameraMode,
-  LevelWorld,
-  RivalCar,
-  TruckState,
-  Upgrades,
   VEHICLES,
-  VehicleSpec,
   WORLD_SCALE,
   clamp,
   getVehicleById,
-  lerp,
   physToWorldX,
   physToWorldY,
-} from './types';
-import { buildVehicleBody, createRealisticWheel } from './vehicleBuilder';
+} from './config.js';
+import { buildVehicleBody, createRealisticWheel } from './vehicleBuilder.js';
 
 // Pre-allocated math helpers (zero per-frame GC)
 const _v1 = new THREE.Vector3();
@@ -29,128 +22,41 @@ const _dummy = new THREE.Object3D();
 const _col = new THREE.Color();
 const _col2 = new THREE.Color();
 
-interface Particle3D {
-  active: boolean;
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vy: number;
-  vz: number;
-  size: number;
-  grow: number;
-  life: number;
-  maxLife: number;
-  gravity: number;
-  color: THREE.Color;
-}
-
-interface BridgeVisual {
-  planks: THREE.Mesh[];
-  ropeLeft: THREE.Line;
-  ropeRight: THREE.Line;
-}
-
-interface PickupVisual {
-  id: number;
-  type: 'coin' | 'fuel' | 'nitro';
-  mesh: THREE.Object3D;
-}
-
-interface RivalVisual {
-  root: THREE.Group;
-  chassis: THREE.Group;
-  wheels: [THREE.Group, THREE.Group, THREE.Group, THREE.Group];
-  nitroFlames: THREE.Group;
-  shadow: THREE.Mesh;
-}
-
 export class Scene3D {
-  public readonly renderer: THREE.WebGLRenderer;
-  public readonly scene: THREE.Scene;
-  public readonly camera: THREE.PerspectiveCamera;
-  public readonly isSoftwareGl: boolean;
-
-  private container: HTMLElement;
-  private envMap: THREE.Texture | null = null;
-  private sunLight: THREE.DirectionalLight;
-  private hemiLight: THREE.HemisphereLight;
-  private rimLight: THREE.DirectionalLight;
-  private skyDome: THREE.Mesh;
-  private sunDisc: THREE.Mesh;
-  private cloudGroup: THREE.Group;
-
-  // Dynamic level group (disposed cleanly on level rebuild)
-  private worldGroup: THREE.Group;
-  private bridgeVisuals: BridgeVisual[] = [];
-  private boulderMeshes: THREE.Mesh[] = [];
-  private pickupVisuals: PickupVisual[] = [];
-  private rivalVisuals: RivalVisual[] = [];
-  private finishBanner: THREE.Mesh | null = null;
-
-  // 4x4 Truck composite rig (hot-swappable across 6 realistic vehicles!)
-  private currentVehicleSpec: VehicleSpec = VEHICLES[0];
-  private truckGroup: THREE.Group;
-  private chassisGroup: THREE.Group;
-  private bodyMeshRoot: THREE.Group;
-  private driverHead: THREE.Group;
-  private cabSteeringWheel: THREE.Group;
-  private wheelGroups: [THREE.Group, THREE.Group, THREE.Group, THREE.Group]; // RL, RR, FL, FR
-  private springMeshes: [THREE.Mesh, THREE.Mesh, THREE.Mesh, THREE.Mesh];
-  private shockMeshes: [THREE.Mesh, THREE.Mesh, THREE.Mesh, THREE.Mesh];
-  private contactShadow: THREE.Mesh;
-  private headlightBeams: THREE.Group;
-  private spareCanMesh: THREE.Group;
-  private dualExhaustMesh: THREE.Mesh;
-  private nitroFlames: THREE.Group;
-  private brakeLightsMat: THREE.MeshStandardMaterial;
-  private springMat: THREE.MeshStandardMaterial;
-  private rimMat: THREE.MeshStandardMaterial;
-  private tireMat: THREE.MeshStandardMaterial;
-
-  // 3D Instanced Particle Pool (Exhaust Smoke + Dust + Dirt + Mud)
-  private readonly maxParticles = 420;
-  private particles: Particle3D[] = [];
-  private particleInstanced: THREE.InstancedMesh;
-
-  // 3D Persistent Tire Tread Tracks Pool (изи чархҳо)
-  private readonly maxTireTracks = 420;
-  private tireTrackCursor = 0;
-  private tireTrackInstanced: THREE.InstancedMesh;
-  private tireTrackTex: THREE.CanvasTexture;
-
-  // 360-Degree Orbit Camera State (defaults to elevated 3D Chase view for intuitive Left/Right steering!)
-  public cameraMode: CameraMode = 'CHASE_3D';
-  private camYaw = -Math.PI * 0.48; // radians: 0 = side view (+Z), -PI/2 = behind chase cam, full 360° orbit!
-  private camYawTarget = -Math.PI * 0.48;
-  private camPitch = 0.28; // radians above horizon
-  private camPitchTarget = 0.28;
-  private camDist = 14.8;
-  private camDistTarget = 14.8;
-  private camTargetPos = new THREE.Vector3(6, 2, 0);
-  private autoOrbitSpin = false;
-
-  // Pointer drag state for 360° camera rotation
-  private dragPointerId: number | null = null;
-  private dragLastX = 0;
-  private dragLastY = 0;
-  private pinchDist = 0;
-  private activeTouches = new Map<number, { x: number; y: number }>();
-
-  // Procedural reusable textures
-  private roadTex: THREE.CanvasTexture;
-  private checkerTex: THREE.CanvasTexture;
-  private shadowTex: THREE.CanvasTexture;
-
-  private boundPointerDown: (e: PointerEvent) => void;
-  private boundPointerMove: (e: PointerEvent) => void;
-  private boundPointerUp: (e: PointerEvent) => void;
-  private boundWheel: (e: WheelEvent) => void;
-  private boundContextLost: (e: Event) => void;
-  private boundContextRestored: () => void;
-
-  constructor(container: HTMLElement) {
+  constructor(container) {
     this.container = container;
+    this.envMap = null;
+
+    this.bridgeVisuals = [];
+    this.boulderMeshes = [];
+    this.pickupVisuals = [];
+    this.rivalVisuals = [];
+    this.finishBanner = null;
+
+    this.currentVehicleSpec = VEHICLES[0];
+
+    this.maxParticles = 420;
+    this.particles = [];
+
+    this.maxTireTracks = 420;
+    this.tireTrackCursor = 0;
+
+    // 360-Degree Orbit Camera State (defaults to elevated 3D Chase view for intuitive Left/Right steering)
+    this.cameraMode = 'CHASE_3D';
+    this.camYaw = -Math.PI * 0.48;
+    this.camYawTarget = -Math.PI * 0.48;
+    this.camPitch = 0.28;
+    this.camPitchTarget = 0.28;
+    this.camDist = 14.8;
+    this.camDistTarget = 14.8;
+    this.camTargetPos = new THREE.Vector3(6, 2, 0);
+    this.autoOrbitSpin = false;
+
+    this.dragPointerId = null;
+    this.dragLastX = 0;
+    this.dragLastY = 0;
+    this.pinchDist = 0;
+    this.activeTouches = new Map();
 
     // Detect software WebGL (SwiftShader / llvmpipe / WARP)
     this.isSoftwareGl = (() => {
@@ -170,7 +76,6 @@ export class Scene3D {
     this.renderer.outputColorSpace = THREE.SRGBColorSpace;
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping;
     this.renderer.toneMappingExposure = 1.1;
-    // Full crisp High-DPI rendering on mobile & desktop GPUs
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2.5));
     this.renderer.shadowMap.enabled = !this.isSoftwareGl;
     this.renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -324,7 +229,7 @@ export class Scene3D {
     this.boundPointerMove = this.onPointerMove.bind(this);
     this.boundPointerUp = this.onPointerUp.bind(this);
     this.boundWheel = this.onWheel.bind(this);
-    this.boundContextLost = (e: Event) => {
+    this.boundContextLost = (e) => {
       e.preventDefault();
     };
     this.boundContextRestored = () => {
@@ -346,15 +251,15 @@ export class Scene3D {
   }
 
   /* ================= 360° CAMERA CONTROLS ================= */
-  public setCameraMode(mode: CameraMode): void {
+  setCameraMode(mode) {
     this.cameraMode = mode;
     this.autoOrbitSpin = mode === 'ORBIT_360';
     if (mode === 'SIDE_3D') {
-      this.camYawTarget = 0.14; // Rich 3/4 side perspective showing full 3D depth
+      this.camYawTarget = 0.14;
       this.camPitchTarget = 0.24;
       this.camDistTarget = 17.5;
     } else if (mode === 'CHASE_3D') {
-      this.camYawTarget = -Math.PI * 0.48; // Elevated rear-rally chase camera for crisp wide-road steering
+      this.camYawTarget = -Math.PI * 0.48;
       this.camPitchTarget = 0.28;
       this.camDistTarget = 14.8;
     } else if (mode === 'ORBIT_360') {
@@ -363,16 +268,16 @@ export class Scene3D {
     }
   }
 
-  public nudgeOrbitYaw(deltaRad: number): void {
+  nudgeOrbitYaw(deltaRad) {
     this.autoOrbitSpin = false;
     this.camYawTarget += deltaRad;
   }
 
-  public resetCamera(): void {
+  resetCamera() {
     this.setCameraMode('CHASE_3D');
   }
 
-  private onPointerDown(e: PointerEvent): void {
+  onPointerDown(e) {
     if (e.button !== 0 && e.pointerType === 'mouse') return;
     this.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (this.activeTouches.size === 1) {
@@ -385,7 +290,7 @@ export class Scene3D {
     }
   }
 
-  private onPointerMove(e: PointerEvent): void {
+  onPointerMove(e) {
     if (!this.activeTouches.has(e.pointerId)) return;
     this.activeTouches.set(e.pointerId, { x: e.clientX, y: e.clientY });
 
@@ -413,7 +318,7 @@ export class Scene3D {
     }
   }
 
-  private onPointerUp(e: PointerEvent): void {
+  onPointerUp(e) {
     this.activeTouches.delete(e.pointerId);
     if (this.dragPointerId === e.pointerId) {
       this.dragPointerId = null;
@@ -423,28 +328,26 @@ export class Scene3D {
     }
   }
 
-  private onWheel(e: WheelEvent): void {
+  onWheel(e) {
     e.preventDefault();
     this.camDistTarget = clamp(this.camDistTarget + e.deltaY * 0.012, 9.5, 29);
   }
 
   /* ================= HD 512px PROCEDURAL TEXTURES ================= */
-  private createNoiseTexture(): THREE.CanvasTexture {
+  createNoiseTexture() {
     const c = document.createElement('canvas');
     c.width = 512;
     c.height = 512;
-    const g = c.getContext('2d')!;
+    const g = c.getContext('2d');
     g.fillStyle = '#dcdcdc';
     g.fillRect(0, 0, 512, 512);
 
-    // Rich organic soil/grass micro-grain
     for (let i = 0; i < 11000; i++) {
       const v = 175 + Math.floor(Math.random() * 68);
       g.fillStyle = `rgb(${v},${v},${v})`;
       g.fillRect(Math.random() * 512, Math.random() * 512, 1.5 + Math.random() * 3, 1.5 + Math.random() * 3);
     }
 
-    // Fine scattered dirt pebbles for crisp ground motion cues
     for (let i = 0; i < 420; i++) {
       const shade = Math.random() < 0.5 ? 145 : 235;
       g.fillStyle = `rgba(${shade},${shade},${shade},0.48)`;
@@ -461,7 +364,6 @@ export class Scene3D {
       g.fill();
     }
 
-    // Crisp dual off-road tire ruts along the trail center
     g.fillStyle = 'rgba(0,0,0,0.08)';
     g.fillRect(0, 184, 512, 40);
     g.fillRect(0, 290, 512, 40);
@@ -475,11 +377,11 @@ export class Scene3D {
     return tex;
   }
 
-  private createCheckerTexture(): THREE.CanvasTexture {
+  createCheckerTexture() {
     const c = document.createElement('canvas');
     c.width = 256;
     c.height = 64;
-    const g = c.getContext('2d')!;
+    const g = c.getContext('2d');
     const sq = 16;
     for (let y = 0; y < 4; y++) {
       for (let x = 0; x < 16; x++) {
@@ -493,11 +395,11 @@ export class Scene3D {
     return tex;
   }
 
-  private createContactShadowTexture(): THREE.CanvasTexture {
+  createContactShadowTexture() {
     const c = document.createElement('canvas');
     c.width = 128;
     c.height = 128;
-    const g = c.getContext('2d')!;
+    const g = c.getContext('2d');
     const grad = g.createRadialGradient(64, 64, 8, 64, 64, 60);
     grad.addColorStop(0, 'rgba(0,0,0,0.62)');
     grad.addColorStop(0.6, 'rgba(0,0,0,0.28)');
@@ -509,17 +411,16 @@ export class Scene3D {
     return tex;
   }
 
-  private createTireTrackTexture(): THREE.CanvasTexture {
+  createTireTrackTexture() {
     const c = document.createElement('canvas');
     c.width = 128;
     c.height = 64;
-    const g = c.getContext('2d')!;
+    const g = c.getContext('2d');
     g.clearRect(0, 0, 128, 64);
 
     g.fillStyle = 'rgba(255,255,255,0.44)';
     g.fillRect(4, 6, 120, 52);
 
-    // Crisp off-road 4x4 knobby chevron lugs
     g.fillStyle = 'rgba(255,255,255,0.92)';
     for (let x = 8; x < 118; x += 22) {
       g.fillRect(x, 6, 11, 20);
@@ -543,7 +444,7 @@ export class Scene3D {
   }
 
   /* ================= REALISTIC SKY DOME, SUN CORONA & VOLUMETRIC CLOUDS ================= */
-  private createSkyRig() {
+  createSkyRig() {
     const geo = new THREE.SphereGeometry(340, 32, 20);
     const pos = geo.attributes.position;
     const colors = new Float32Array(pos.count * 3);
@@ -559,7 +460,6 @@ export class Scene3D {
     const sunGeo = new THREE.SphereGeometry(13, 18, 18);
     const sunMat = new THREE.MeshBasicMaterial({ color: '#fff5d6', fog: false });
     const sun = new THREE.Mesh(sunGeo, sunMat);
-    // Soft glowing atmospheric corona halo around the sun
     const haloGeo = new THREE.SphereGeometry(26, 16, 16);
     const haloMat = new THREE.MeshBasicMaterial({
       color: '#fde68a',
@@ -599,10 +499,10 @@ export class Scene3D {
     return { dome, sun, clouds };
   }
 
-  private updateSkyBiome(biome: BiomePalette): void {
-    const geo = this.skyDome.geometry as THREE.BufferGeometry;
+  updateSkyBiome(biome) {
+    const geo = this.skyDome.geometry;
     const pos = geo.attributes.position;
-    const colAttr = geo.attributes.color as THREE.BufferAttribute;
+    const colAttr = geo.attributes.color;
     const cTop = new THREE.Color(biome.skyTop);
     const cMid = new THREE.Color(biome.skyMid);
     const cBot = new THREE.Color(biome.skyBot);
@@ -622,7 +522,7 @@ export class Scene3D {
     }
     colAttr.needsUpdate = true;
 
-    (this.sunDisc.material as THREE.MeshBasicMaterial).color.set(biome.sunColor);
+    this.sunDisc.material.color.set(biome.sunColor);
     this.sunLight.color.set(biome.sunColor);
     this.hemiLight.color.set(biome.hemiSky);
     this.hemiLight.groundColor.set(biome.hemiGround);
@@ -633,7 +533,7 @@ export class Scene3D {
   }
 
   /* ================= REALISTIC COMPOSITE 3D 4x4 VEHICLE RIG ================= */
-  private buildTruckRig(spec: VehicleSpec) {
+  buildTruckRig(spec) {
     const root = new THREE.Group();
     const chassis = new THREE.Group();
     root.add(chassis);
@@ -646,7 +546,7 @@ export class Scene3D {
     const parts = buildVehicleBody(spec, undefined, undefined, true);
     chassis.add(parts.bodyGroup);
 
-    const wheels: [THREE.Group, THREE.Group, THREE.Group, THREE.Group] = [
+    const wheels = [
       createRealisticWheel(tireMat, rimMat, '#dc2626', true),
       createRealisticWheel(tireMat, rimMat, '#dc2626', true),
       createRealisticWheel(tireMat, rimMat, '#dc2626', true),
@@ -654,8 +554,7 @@ export class Scene3D {
     ];
     wheels.forEach((w) => root.add(w));
 
-    // Four Visible 3D Helical Coil Springs + Hydraulic Shock Absorbers
-    const helixPts: THREE.Vector3[] = [];
+    const helixPts = [];
     const turns = 5.5;
     const segs = 44;
     for (let i = 0; i <= segs; i++) {
@@ -667,13 +566,13 @@ export class Scene3D {
     const coilGeo = new THREE.TubeGeometry(coilCurve, 44, 0.055, 6, false);
     const shockGeo = new THREE.CylinderGeometry(0.075, 0.075, 1, 8);
 
-    const springs: [THREE.Mesh, THREE.Mesh, THREE.Mesh, THREE.Mesh] = [
+    const springs = [
       new THREE.Mesh(coilGeo, springMat),
       new THREE.Mesh(coilGeo, springMat),
       new THREE.Mesh(coilGeo, springMat),
       new THREE.Mesh(coilGeo, springMat),
     ];
-    const shocks: [THREE.Mesh, THREE.Mesh, THREE.Mesh, THREE.Mesh] = [
+    const shocks = [
       new THREE.Mesh(shockGeo, chromeMat),
       new THREE.Mesh(shockGeo, chromeMat),
       new THREE.Mesh(shockGeo, chromeMat),
@@ -714,13 +613,12 @@ export class Scene3D {
     };
   }
 
-  public setPlayerVehicle(spec: VehicleSpec, upgrades: Upgrades): void {
+  setPlayerVehicle(spec, upgrades) {
     this.currentVehicleSpec = spec;
-    // Dispose old body shell cleanly
     this.chassisGroup.remove(this.bodyMeshRoot);
     this.bodyMeshRoot.traverse((obj) => {
-      if ((obj as THREE.Mesh).geometry) (obj as THREE.Mesh).geometry.dispose();
-      const mat = (obj as THREE.Mesh).material;
+      if (obj.geometry) obj.geometry.dispose();
+      const mat = obj.material;
       if (Array.isArray(mat)) mat.forEach((m) => m.dispose());
       else if (mat) mat.dispose();
     });
@@ -738,7 +636,7 @@ export class Scene3D {
     this.applyUpgradeVisuals(upgrades);
   }
 
-  private buildNitroCanisterMesh(): THREE.Group {
+  buildNitroCanisterMesh() {
     const g = new THREE.Group();
     const tankMat = new THREE.MeshPhysicalMaterial({
       color: '#0284c7',
@@ -771,7 +669,7 @@ export class Scene3D {
     return g;
   }
 
-  private buildJerrycanMesh(scale = 1): THREE.Group {
+  buildJerrycanMesh(scale = 1) {
     const g = new THREE.Group();
     const redMat = new THREE.MeshStandardMaterial({ color: '#dc2626', roughness: 0.35, metalness: 0.28 });
     const capMat = new THREE.MeshStandardMaterial({ color: '#fbbf24', roughness: 0.3, metalness: 0.4 });
@@ -794,8 +692,7 @@ export class Scene3D {
   }
 
   /* ================= WIDE 3D PANORAMIC TERRAIN & WORLD BUILDER ================= */
-  public buildWorld(world: LevelWorld, upgrades: Upgrades, rivals?: RivalCar[]): void {
-    // Cleanly dispose previous world resources
+  buildWorld(world, upgrades, rivals) {
     this.clearWorldGroup();
     this.bridgeVisuals = [];
     this.boulderMeshes = [];
@@ -809,7 +706,7 @@ export class Scene3D {
     this.updateSkyBiome(biome);
     this.applyUpgradeVisuals(upgrades);
 
-    // 1. Wide Sculpted 3D Mountain Valley Terrain Mesh (12.8m wide playable road for active steering!)
+    // 1. Wide Sculpted 3D Mountain Valley Terrain Mesh
     const zSlices = [-86, -56, -32, -18, -10.5, -6.4, -3.2, 0, 3.2, 6.4, 10.5, 18, 32, 56, 86];
     const pts = world.points;
     const rows = pts.length;
@@ -827,12 +724,10 @@ export class Scene3D {
     const cSnow = new THREE.Color(biome.snowPeak);
     const cChasm = new THREE.Color('#20262e');
 
-    const valleyHeightOffset = (wx: number, z: number, surface: string): number => {
+    const valleyHeightOffset = (wx, z, surface) => {
       const az = Math.abs(z);
       if (az <= 6.45) {
-        // Wide playable road corridor — exact collision height (subtle mud ruts)
-        const rut = surface === 'mud' ? -0.14 * Math.exp(-Math.pow((az - 2.2) * 1.1, 2)) : 0;
-        return rut;
+        return surface === 'mud' ? -0.14 * Math.exp(-Math.pow((az - 2.2) * 1.1, 2)) : 0;
       }
       if (surface === 'chasm') {
         return -Math.min(10, (az - 6.45) * 0.22) + Math.sin(wx * 0.08 + z * 0.1) * 1.5;
@@ -861,7 +756,6 @@ export class Scene3D {
         positions[vi + 1] = fy;
         positions[vi + 2] = z;
 
-        // Vertex color shading by road surface & mountain altitude
         const az = Math.abs(z);
         if (az <= 4.9) {
           if (pt.surface === 'mud') _col.copy(cMud);
@@ -883,8 +777,7 @@ export class Scene3D {
           }
         }
 
-        // Subtle organic color variation
-        const nVar = (Math.sin(wx * 0.21 + z * 0.37) * 0.04);
+        const nVar = Math.sin(wx * 0.21 + z * 0.37) * 0.04;
         colors[vi] = clamp(_col.r + nVar, 0, 1);
         colors[vi + 1] = clamp(_col.g + nVar, 0, 1);
         colors[vi + 2] = clamp(_col.b + nVar, 0, 1);
@@ -957,13 +850,12 @@ export class Scene3D {
     const ropeMat = new THREE.LineBasicMaterial({ color: '#b58d63' });
 
     for (const b of world.bridges) {
-      const planks: THREE.Mesh[] = [];
+      const planks = [];
       const x1w = physToWorldX(b.x1);
       const x2w = physToWorldX(b.x2);
       const y1w = physToWorldY(b.leftY);
       const y2w = physToWorldY(b.rightY);
 
-      // Four timber anchor posts along widened bridge deck
       const postGeo = new THREE.CylinderGeometry(0.18, 0.22, 2.6, 8);
       for (const [px, py] of [
         [x1w, y1w],
@@ -977,7 +869,6 @@ export class Scene3D {
         }
       }
 
-      // Individual articulated wide wooden log planks
       for (let i = 0; i < b.nodes.length - 1; i++) {
         const nA = b.nodes[i];
         const nB = b.nodes[i + 1];
@@ -989,8 +880,7 @@ export class Scene3D {
         planks.push(plank);
       }
 
-      // Left & right suspension rope cables
-      const makeRope = (zSide: number) => {
+      const makeRope = (zSide) => {
         const rGeo = new THREE.BufferGeometry();
         const rPos = new Float32Array(b.nodes.length * 3);
         for (let i = 0; i < b.nodes.length; i++) {
@@ -1011,7 +901,7 @@ export class Scene3D {
       });
     }
 
-    // 4. Smaller Dynamic 3D Trail Rocks (requested smaller rocks!)
+    // 4. Dynamic 3D Trail Rocks
     const rockGeo = new THREE.DodecahedronGeometry(1, 0);
     const rockMat = new THREE.MeshStandardMaterial({
       color: biome.rockColor,
@@ -1030,7 +920,7 @@ export class Scene3D {
       this.boulderMeshes.push(m);
     }
 
-    // 5. 3D Gold Coins & Red Fuel Jerrycans
+    // 5. 3D Gold Coins, Red Fuel Jerrycans & Blue Nitro Canisters
     const coinGeo = new THREE.CylinderGeometry(0.62, 0.62, 0.16, 18);
     coinGeo.rotateX(Math.PI / 2);
     const coinMatStd = new THREE.MeshStandardMaterial({
@@ -1049,7 +939,7 @@ export class Scene3D {
     });
 
     for (const item of world.pickups) {
-      let mesh: THREE.Object3D;
+      let mesh;
       if (item.type === 'fuel') {
         mesh = this.buildJerrycanMesh(1.18);
       } else if (item.type === 'nitro') {
@@ -1066,8 +956,8 @@ export class Scene3D {
     }
 
     // 6. Realistic 3D Mountain Nature — Multi-Tier Alpine Pines + Broadleaf Trees
-    const pinePlacements: Array<{ x: number; y: number; z: number; s: number; tint: number; lean: number }> = [];
-    const oakPlacements: Array<{ x: number; y: number; z: number; s: number; tint: number }> = [];
+    const pinePlacements = [];
+    const oakPlacements = [];
     const maxTrees = 320;
     const stepX = (world.finishX + 960) / maxTrees;
     for (let i = 0; i < maxTrees; i++) {
@@ -1083,7 +973,6 @@ export class Scene3D {
       const tint = ((i * 37) % 100) / 100;
       const s = 0.85 + ((i * 29) % 100) / 125;
 
-      // Mix 68% multi-tier alpine pines and 32% broadleaf mountain trees near lower slopes
       if (i % 3 === 1 && zDist < 28) {
         oakPlacements.push({ x: wx, y: yGround, z, s: s * 0.95, tint });
       } else {
@@ -1098,7 +987,6 @@ export class Scene3D {
       const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, pinePlacements.length);
       trunks.frustumCulled = false;
 
-      // 3-tier realistic conifer silhouette (wide lower boughs, mid boughs, sharp crown)
       const tier1Geo = new THREE.ConeGeometry(2.05, 2.55, 8);
       tier1Geo.translate(0, 2.75, 0);
       const tier2Geo = new THREE.ConeGeometry(1.55, 2.35, 8);
@@ -1178,7 +1066,6 @@ export class Scene3D {
         cB.setMatrixAt(idx, _dummy.matrix);
         cC.setMatrixAt(idx, _dummy.matrix);
 
-        // Natural sunlight + autumn/olive variation on broadleaf crowns
         _col.copy(baseLeaf).offsetHSL((op.tint - 0.4) * 0.07, 0.05, (op.tint - 0.5) * 0.11);
         cA.setColorAt(idx, _col);
         _col2.copy(_col).offsetHSL(0.015, 0.02, 0.03);
@@ -1196,7 +1083,7 @@ export class Scene3D {
       this.worldGroup.add(oakTrunks, cA, cB, cC);
     }
 
-    // 6b. Lush Roadside Shrubs, Steppe Grass Tufts & Wildflowers
+    // 6b. Roadside Shrubs & Wildflowers
     const bushCount = 340;
     const bushGeo = new THREE.DodecahedronGeometry(0.68, 1);
     const bushMat = new THREE.MeshStandardMaterial({ color: biome.grassTop, roughness: 0.88, flatShading: true });
@@ -1260,7 +1147,7 @@ export class Scene3D {
     if (flowers.instanceColor) flowers.instanceColor.needsUpdate = true;
     this.worldGroup.add(bushes, flowers);
 
-    // 6c. Weathered Granite Valley Outcrops & Snow-Capped Alpine Horizon Peaks
+    // 6c. Granite Cliffs & Snow-Capped Alpine Horizon Peaks
     const cliffCount = 95;
     const cliffGeo = new THREE.DodecahedronGeometry(3.2, 1);
     const cliffMat = new THREE.MeshStandardMaterial({
@@ -1293,7 +1180,6 @@ export class Scene3D {
     cliffs.instanceMatrix.needsUpdate = true;
     if (cliffs.instanceColor) cliffs.instanceColor.needsUpdate = true;
 
-    // Towering Snow-Capped Mountain Peaks framing the far background valley
     const peakCount = 34;
     const peakBodyGeo = new THREE.ConeGeometry(28, 56, 7);
     peakBodyGeo.translate(0, 26, 0);
@@ -1334,7 +1220,7 @@ export class Scene3D {
     peakCaps.instanceMatrix.needsUpdate = true;
     this.worldGroup.add(cliffs, peakBodies, peakCaps);
 
-    // 6d. Instanced Roadside Pebbles & Small Steppe Stones Outside Wide Road Verges
+    // 6d. Roadside Pebbles
     const pebbleCount = 320;
     const pebbleGeo = new THREE.DodecahedronGeometry(0.22, 0);
     const pebbleMat = new THREE.MeshStandardMaterial({
@@ -1367,7 +1253,7 @@ export class Scene3D {
     pebbles.instanceMatrix.needsUpdate = true;
     this.worldGroup.add(pebbles);
 
-    // 7. Roadside 100m Distance Posts along Wide Road Edge
+    // 7. Roadside 100m Distance Posts
     const signPostMat = new THREE.MeshStandardMaterial({ color: '#6b492c', roughness: 0.9 });
     const signBoardMat = new THREE.MeshStandardMaterial({ color: '#f8fafc', roughness: 0.5 });
     for (const s of world.signs) {
@@ -1383,7 +1269,7 @@ export class Scene3D {
       this.worldGroup.add(sg);
     }
 
-    // 7b. Rally Race Start Line & Starting Grid Strip in RACE mode
+    // 7b. Rally Race Start Line & Starting Grid Arch in RACE mode
     if (world.mode === 'RACE') {
       const startX = physToWorldX(90);
       const startY = physToWorldY(world.sampleGround(90).y);
@@ -1415,7 +1301,7 @@ export class Scene3D {
       this.worldGroup.add(startArch);
     }
 
-    // 8. Wide 3D Checkered Finish Line Arch Across the Trail
+    // 8. Wide 3D Checkered Finish Line Arch
     const fx = physToWorldX(world.finishX);
     const fy = physToWorldY(world.sampleGround(world.finishX).y);
     const archGroup = new THREE.Group();
@@ -1448,7 +1334,7 @@ export class Scene3D {
     }
   }
 
-  private buildRivals(rivals: RivalCar[]): void {
+  buildRivals(rivals) {
     const rivalTireMat = new THREE.MeshStandardMaterial({ color: '#1b222c', roughness: 0.88, metalness: 0.08 });
     const shadowGeo = new THREE.PlaneGeometry(7.2, 4.1);
     const shadowMat = new THREE.MeshBasicMaterial({
@@ -1472,7 +1358,7 @@ export class Scene3D {
       chassis.add(built.bodyGroup);
       root.add(chassis);
 
-      const wheels: [THREE.Group, THREE.Group, THREE.Group, THREE.Group] = [
+      const wheels = [
         createRealisticWheel(rivalTireMat, rimMat, r.accent, false),
         createRealisticWheel(rivalTireMat, rimMat, r.accent, false),
         createRealisticWheel(rivalTireMat, rimMat, r.accent, false),
@@ -1497,7 +1383,7 @@ export class Scene3D {
     }
   }
 
-  private syncRivals(rivals: RivalCar[], time: number): void {
+  syncRivals(rivals, time) {
     const zTrack = 1.4;
     const rearLocalX = -1.96;
     const frontLocalX = 2.04;
@@ -1516,14 +1402,12 @@ export class Scene3D {
       vis.chassis.rotation.order = 'YXZ';
       vis.chassis.rotation.set(r.roll, r.yaw, pitch3D);
 
-      // Flickering blue Nitro flame jets when rival triggers Nitro boost!
       vis.nitroFlames.visible = r.nitroActive;
       if (r.nitroActive) {
         const pulse = 0.92 + Math.sin(time * 52 + i * 2.1) * 0.24;
         vis.nitroFlames.scale.set(pulse * 1.15, 0.95 + pulse * 0.1, 0.95 + pulse * 0.1);
       }
 
-      // Position & spin all 4 rival wheels (front wheels steer cleanly too)
       const cos3 = Math.cos(pitch3D);
       const sin3 = Math.sin(pitch3D);
       const frontSteerYaw = -r.steer * 0.45;
@@ -1547,7 +1431,7 @@ export class Scene3D {
     }
   }
 
-  public applyUpgradeVisuals(upgrades: Upgrades): void {
+  applyUpgradeVisuals(upgrades) {
     this.springMat.color.set(upgrades.suspension >= 5 ? '#f59e0b' : '#ef4444');
     this.rimMat.color.set(upgrades.tires >= 6 ? '#f59e0b' : this.currentVehicleSpec.rimColor);
     this.dualExhaustMesh.visible = upgrades.engine >= 5;
@@ -1555,7 +1439,7 @@ export class Scene3D {
   }
 
   /* ================= 3D TIRE TRACKS & PARTICLE SYSTEM ================= */
-  public resetTireTracks(): void {
+  resetTireTracks() {
     this.tireTrackCursor = 0;
     for (let i = 0; i < this.maxTireTracks; i++) {
       _dummy.position.set(0, -999, 0);
@@ -1566,20 +1450,10 @@ export class Scene3D {
     this.tireTrackInstanced.instanceMatrix.needsUpdate = true;
   }
 
-  public stampTireTrack(
-    wx: number,
-    wy: number,
-    wz: number,
-    nxPhys: number,
-    nyPhys: number,
-    headingYaw: number,
-    colorHex: string,
-    lengthScale = 1
-  ): void {
+  stampTireTrack(wx, wy, wz, nxPhys, nyPhys, headingYaw, colorHex, lengthScale = 1) {
     const idx = this.tireTrackCursor;
     this.tireTrackCursor = (this.tireTrackCursor + 1) % this.maxTireTracks;
 
-    // Physics normal (nxPhys, nyPhys where -Y is up) -> Three.js normal (+Y is up)
     _v1.set(nxPhys, -nyPhys, 0).normalize();
     _q1.setFromUnitVectors(_up, _v1);
     _q2.setFromAxisAngle(_up, headingYaw);
@@ -1597,7 +1471,7 @@ export class Scene3D {
     }
   }
 
-  public resetParticles(): void {
+  resetParticles() {
     for (let i = 0; i < this.maxParticles; i++) {
       this.particles[i].active = false;
       _dummy.position.set(0, -999, 0);
@@ -1608,19 +1482,7 @@ export class Scene3D {
     this.particleInstanced.instanceMatrix.needsUpdate = true;
   }
 
-  public spawnParticle(
-    x: number,
-    y: number,
-    z: number,
-    vx: number,
-    vy: number,
-    vz: number,
-    colorHex: string,
-    size = 0.85,
-    life = 0.55,
-    gravity = 14,
-    grow = 0
-  ): void {
+  spawnParticle(x, y, z, vx, vy, vz, colorHex, size = 0.85, life = 0.55, gravity = 14, grow = 0) {
     for (let i = 0; i < this.maxParticles; i++) {
       const p = this.particles[i];
       if (!p.active) {
@@ -1642,7 +1504,7 @@ export class Scene3D {
     }
   }
 
-  public spawnBurst(px: number, py: number, colorHex: string, count = 12, pz = 0): void {
+  spawnBurst(px, py, colorHex, count = 12, pz = 0) {
     const wx = physToWorldX(px);
     const wy = physToWorldY(py);
     for (let i = 0; i < count; i++) {
@@ -1663,7 +1525,7 @@ export class Scene3D {
     }
   }
 
-  public spawnConfetti(px: number, py: number): void {
+  spawnConfetti(px, py) {
     const wx = physToWorldX(px);
     const wy = physToWorldY(py);
     const palette = ['#f59e0b', '#10b981', '#38bdf8', '#f43f5e', '#fde047'];
@@ -1684,15 +1546,7 @@ export class Scene3D {
   }
 
   /* ================= SYNC PHYSICS -> 3D SCENE & RENDER ================= */
-  public syncAndRender(
-    dt: number,
-    time: number,
-    world: LevelWorld,
-    truck: TruckState,
-    isPlaying: boolean,
-    rivals?: RivalCar[]
-  ): void {
-    // 1. Sync 4x4 Chassis Transform (including 3D lateral lane Z, yaw, roll & spinning cab steering wheel)
+  syncAndRender(dt, time, world, truck, isPlaying, rivals) {
     const tx = physToWorldX(truck.x);
     const ty = physToWorldY(truck.y);
     const tz = truck.z;
@@ -1705,7 +1559,6 @@ export class Scene3D {
     this.driverHead.rotation.y = -truck.steer * 0.26;
     this.cabSteeringWheel.rotation.x = truck.steer * 2.1;
 
-    // Twin Electric-Blue Nitro Afterburner Flames & Dynamic Brake Tail-Lights
     this.nitroFlames.visible = truck.nitroActive;
     if (truck.nitroActive) {
       const pulse = 1.0 + Math.sin(time * 54) * 0.24;
@@ -1713,7 +1566,6 @@ export class Scene3D {
     }
     this.brakeLightsMat.emissiveIntensity = truck.brakeSmooth > 0.15 ? 2.8 : 0.72;
 
-    // 2. Sync 4 Independent 3D Wheels + Steering Pivot on Front Wheels + 4 Helical Coil Springs
     const cos3 = Math.cos(pitch3D);
     const sin3 = Math.sin(pitch3D);
     const wheelScale = truck.wheelRadius / 22;
@@ -1737,7 +1589,6 @@ export class Scene3D {
         const wg = this.wheelGroups[idx];
         wg.position.set(wx, wy, wz);
         wg.rotation.order = 'YXZ';
-        // Front axle (wi === 1) visibly turns left/right with the steering wheel!
         const wheelYaw = wi === 1 ? truck.yaw + frontSteerYaw : truck.yaw;
         wg.rotation.set(0, wheelYaw, -w.angle);
         wg.scale.setScalar(wheelScale);
@@ -1760,12 +1611,10 @@ export class Scene3D {
       }
     }
 
-    // Mud tint on tires
     const avgMud = (truck.wheels[0].mudCoat + truck.wheels[1].mudCoat) * 0.5;
     _col.set('#1d242e').lerp(_col2.set('#4a3121'), avgMud * 0.78);
     this.tireMat.color.copy(_col);
 
-    // Ground Contact Shadow directly beneath truck
     const groundBelow = world.sampleGround(truck.x);
     const groundY3 = physToWorldY(groundBelow.y);
     const heightAboveGround = Math.max(0, ty - groundY3);
@@ -1773,9 +1622,9 @@ export class Scene3D {
     this.contactShadow.rotation.z = truck.yaw;
     const shadowScale = clamp(1 - heightAboveGround * 0.08, 0.35, 1.15);
     this.contactShadow.scale.set(shadowScale, shadowScale, 1);
-    (this.contactShadow.material as THREE.MeshBasicMaterial).opacity = clamp(0.55 - heightAboveGround * 0.06, 0.06, 0.55);
+    this.contactShadow.material.opacity = clamp(0.55 - heightAboveGround * 0.06, 0.06, 0.55);
 
-    // 3. Sync Dynamic Wooden Log Bridges
+    // Sync Dynamic Wooden Log Bridges
     for (let bi = 0; bi < world.bridges.length; bi++) {
       const b = world.bridges[bi];
       const vis = this.bridgeVisuals[bi];
@@ -1795,8 +1644,8 @@ export class Scene3D {
         plank.rotation.z = Math.atan2(by - ay, bx - ax);
       }
 
-      const posL = vis.ropeLeft.geometry.attributes.position as THREE.BufferAttribute;
-      const posR = vis.ropeRight.geometry.attributes.position as THREE.BufferAttribute;
+      const posL = vis.ropeLeft.geometry.attributes.position;
+      const posR = vis.ropeRight.geometry.attributes.position;
       for (let i = 0; i < nodes.length; i++) {
         const rx = physToWorldX(nodes[i].x);
         const ry = physToWorldY(nodes[i].y) + 1.25;
@@ -1807,7 +1656,7 @@ export class Scene3D {
       posR.needsUpdate = true;
     }
 
-    // 4. Sync Dynamic Smaller 3D Road Rocks
+    // Sync Dynamic Road Rocks
     for (let i = 0; i < world.boulders.length; i++) {
       const rock = world.boulders[i];
       const m = this.boulderMeshes[i];
@@ -1816,7 +1665,7 @@ export class Scene3D {
       m.rotation.set(rock.angle * 0.35, 0, -rock.angle);
     }
 
-    // 5. Sync Spinning Coins & Bobbing Jerrycans
+    // Sync Spinning Coins, Jerrycans & Nitro Canisters
     for (let i = 0; i < world.pickups.length; i++) {
       const p = world.pickups[i];
       const vis = this.pickupVisuals[i];
@@ -1832,7 +1681,7 @@ export class Scene3D {
       this.finishBanner.rotation.z = Math.sin(time * 3.2) * 0.035;
     }
 
-    // 6. Update 3D Particle Pool
+    // Update 3D Particle Pool
     let anyParticleActive = false;
     for (let i = 0; i < this.maxParticles; i++) {
       const p = this.particles[i];
@@ -1867,7 +1716,7 @@ export class Scene3D {
       if (this.particleInstanced.instanceColor) this.particleInstanced.instanceColor.needsUpdate = true;
     }
 
-    // 7. Follow Truck with Directional Sun, Sky Dome & Clouds
+    // Follow Truck with Directional Sun, Sky Dome & Clouds
     this.skyDome.position.set(tx, ty, 0);
     this.sunDisc.position.set(tx + 95, ty + 108, -145);
     this.cloudGroup.position.set(tx, ty * 0.25, 0);
@@ -1877,12 +1726,9 @@ export class Scene3D {
     this.sunLight.target.position.set(tx, ty, 0);
     this.sunLight.target.updateMatrixWorld();
 
-    // 8. Smooth 360-Degree Orbit Camera Choreography
-    if (this.autoOrbitSpin || !isPlaying) {
-      // Gentle showcase orbit when in 360° Auto-Orbit mode (or subtle drift on title screen)
-      if (this.autoOrbitSpin) {
-        this.camYawTarget += dt * 0.55;
-      }
+    // Smooth 360-Degree Orbit Camera
+    if (this.autoOrbitSpin) {
+      this.camYawTarget += dt * 0.55;
     }
 
     const dampK = 6.5;
@@ -1897,7 +1743,6 @@ export class Scene3D {
     this.camTargetPos.y = THREE.MathUtils.damp(this.camTargetPos.y, ty + 1.0 + lookAheadY, 6.2, dt);
     this.camTargetPos.z = THREE.MathUtils.damp(this.camTargetPos.z, tz * 0.65, 6.5, dt);
 
-    // Spherical 360° orbit offset around target
     const horizDist = Math.cos(this.camPitch) * this.camDist;
     const offsetX = Math.sin(this.camYaw) * horizDist;
     const offsetZ = Math.cos(this.camYaw) * horizDist;
@@ -1910,12 +1755,10 @@ export class Scene3D {
     );
     this.camera.lookAt(this.camTargetPos);
 
-    // 5b. Sync 10 Strong AI Rivals in RACE mode
     if (rivals && rivals.length > 0 && this.rivalVisuals.length > 0) {
       this.syncRivals(rivals, time);
     }
 
-    // Subtle speed + Nitro FOV widening for visceral turbo surge
     const nitroFovBonus = truck.nitroActive ? 10.5 : 0;
     const targetFov = 48 + clamp(truck.speedKmh / 140, 0, 1) * 9 + nitroFovBonus;
     if (Math.abs(this.camera.fov - targetFov) > 0.05) {
@@ -1926,12 +1769,12 @@ export class Scene3D {
     this.renderer.render(this.scene, this.camera);
   }
 
-  public getYawDegrees(): number {
+  getYawDegrees() {
     const deg = ((THREE.MathUtils.radToDeg(this.camYaw) % 360) + 360) % 360;
     return Math.round(deg);
   }
 
-  public resize(): void {
+  resize() {
     const w = this.container.clientWidth || window.innerWidth;
     const h = Math.max(1, this.container.clientHeight || window.innerHeight);
     this.camera.aspect = w / h;
@@ -1940,15 +1783,13 @@ export class Scene3D {
     this.renderer.setPixelRatio(this.isSoftwareGl ? 1 : Math.min(window.devicePixelRatio || 1, 2.5));
   }
 
-  private clearWorldGroup(): void {
+  clearWorldGroup() {
     while (this.worldGroup.children.length > 0) {
       const child = this.worldGroup.children[0];
       this.worldGroup.remove(child);
       child.traverse((obj) => {
-        if ((obj as THREE.Mesh).geometry) {
-          (obj as THREE.Mesh).geometry.dispose();
-        }
-        const mat = (obj as THREE.Mesh).material;
+        if (obj.geometry) obj.geometry.dispose();
+        const mat = obj.material;
         if (Array.isArray(mat)) {
           mat.forEach((m) => m.dispose());
         } else if (mat) {
@@ -1958,7 +1799,7 @@ export class Scene3D {
     }
   }
 
-  public dispose(): void {
+  dispose() {
     const dom = this.renderer.domElement;
     dom.removeEventListener('pointerdown', this.boundPointerDown);
     window.removeEventListener('pointermove', this.boundPointerMove);

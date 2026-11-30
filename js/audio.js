@@ -1,23 +1,26 @@
-import { clamp } from './types';
+// Steppe Ridge 4x4 — Procedural Web Audio Synthesizer (Pure JavaScript)
+import { clamp } from './config.js';
 
 export class SoundEngine {
-  private ctx: AudioContext | null = null;
-  private master: GainNode | null = null;
-  private engineOsc1: OscillatorNode | null = null;
-  private engineOsc2: OscillatorNode | null = null;
-  private engineFilter: BiquadFilterNode | null = null;
-  private engineGain: GainNode | null = null;
-  private muted = false;
-  private ready = false;
+  constructor() {
+    this.ctx = null;
+    this.master = null;
+    this.engineOsc1 = null;
+    this.engineOsc2 = null;
+    this.engineFilter = null;
+    this.engineGain = null;
+    this.muted = false;
+    this.ready = false;
+  }
 
-  init(): void {
+  init() {
     if (this.ready) {
       if (this.ctx && this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
       }
       return;
     }
-    const AudioCtx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;
     try {
       this.ctx = new AudioCtx();
@@ -58,15 +61,17 @@ export class SoundEngine {
     }
   }
 
-  setMuted(m: boolean): void {
+  setMuted(m) {
     this.muted = m;
     if (this.master && this.ctx) {
       this.master.gain.setTargetAtTime(m ? 0 : 0.4, this.ctx.currentTime, 0.03);
     }
   }
 
-  updateEngine(active: boolean, rpmNorm: number, throttle: boolean, hasFuel: boolean, nitroActive = false): void {
-    if (!this.ready || !this.ctx || !this.engineGain || !this.engineOsc1 || !this.engineOsc2 || !this.engineFilter) return;
+  updateEngine(active, rpmNorm, throttle, hasFuel, nitroActive = false) {
+    if (!this.ready || !this.ctx || !this.engineGain || !this.engineOsc1 || !this.engineOsc2 || !this.engineFilter) {
+      return;
+    }
     const now = this.ctx.currentTime;
     if (!active || !hasFuel) {
       this.engineGain.gain.setTargetAtTime(0, now, 0.08);
@@ -82,10 +87,9 @@ export class SoundEngine {
     this.engineGain.gain.setTargetAtTime(vol, now, 0.05);
   }
 
-  playNitroBurst(): void {
+  playNitroBurst() {
     if (!this.ready || this.muted || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
-    // Pressurized turbine whoosh
     const bufLen = Math.floor(this.ctx.sampleRate * 0.45);
     const buf = this.ctx.createBuffer(1, bufLen, this.ctx.sampleRate);
     const data = buf.getChannelData(0);
@@ -122,7 +126,7 @@ export class SoundEngine {
     osc.stop(now + 0.3);
   }
 
-  playNitroPickup(): void {
+  playNitroPickup() {
     if (!this.ready || this.muted || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
     [587.33, 880, 1174.66].forEach((freq, i) => {
@@ -140,7 +144,7 @@ export class SoundEngine {
     });
   }
 
-  playCoin(val = 5): void {
+  playCoin(val = 5) {
     if (!this.ready || this.muted || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -157,7 +161,7 @@ export class SoundEngine {
     osc.stop(now + 0.25);
   }
 
-  playFuel(): void {
+  playFuel() {
     if (!this.ready || this.muted || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
     [440, 554.37, 659.25, 880].forEach((freq, i) => {
@@ -175,7 +179,7 @@ export class SoundEngine {
     });
   }
 
-  playStunt(): void {
+  playStunt() {
     if (!this.ready || this.muted || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
     [523.25, 659.25, 783.99].forEach((freq, i) => {
@@ -193,7 +197,7 @@ export class SoundEngine {
     });
   }
 
-  playThud(intensity = 0.5): void {
+  playThud(intensity = 0.5) {
     if (!this.ready || this.muted || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -210,7 +214,7 @@ export class SoundEngine {
     osc.stop(now + 0.16);
   }
 
-  playLowFuelBeep(): void {
+  playLowFuelBeep() {
     if (!this.ready || this.muted || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
     const osc = this.ctx.createOscillator();
@@ -225,7 +229,7 @@ export class SoundEngine {
     osc.stop(now + 0.12);
   }
 
-  playCrash(): void {
+  playCrash() {
     if (!this.ready || this.muted || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
     const bufferSize = Math.floor(this.ctx.sampleRate * 0.35);
@@ -261,7 +265,7 @@ export class SoundEngine {
     osc.stop(now + 0.33);
   }
 
-  playVictory(): void {
+  playVictory() {
     if (!this.ready || this.muted || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
     [523.25, 659.25, 783.99, 1046.5].forEach((f, idx) => {
@@ -280,7 +284,7 @@ export class SoundEngine {
     });
   }
 
-  playUpgrade(): void {
+  playUpgrade() {
     if (!this.ready || this.muted || !this.ctx || !this.master) return;
     const now = this.ctx.currentTime;
     [330, 495, 660].forEach((f, i) => {
@@ -299,7 +303,7 @@ export class SoundEngine {
     });
   }
 
-  dispose(): void {
+  dispose() {
     if (this.ctx) {
       this.ctx.close().catch(() => {});
       this.ctx = null;

@@ -2,19 +2,355 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-    <title>Steppe Ridge 4x4 — 3D Off-Road Hill-Climb Racing</title>
-    <meta name="description" content="3D off-road hill-climb racing game with 360-degree rotatable camera, articulated 4x4 wheel suspension physics, procedural mountain and steppe terrain, infinite scaling levels, upgrades garage, and Web Audio sound synthesis." />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+    <title>Steppe Ridge 4x4</title>
+    <meta
+      name="description"
+      content="Single-file HTML5 off-road hill-climb racing game with custom 2D wheel suspension physics, procedural mountain and steppe terrain, infinite scaling levels, upgrades garage, and Web Audio sound synthesis."
+    />
     <meta property="og:title" content="Steppe Ridge 4x4" />
-    <meta property="og:description" content="3D off-road hill-climb racing game with 360-degree rotatable camera, articulated 4x4 suspension physics, infinite scaling levels, and upgrades garage." />
+    <meta
+      property="og:description"
+      content="Single-file HTML5 off-road hill-climb racing game with custom 2D wheel suspension physics, procedural mountain and steppe terrain, infinite scaling levels, upgrades garage, and Web Audio sound synthesis."
+    />
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.174.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.174.0/examples/jsm/"
+        }
+      }
+    </script>
   </head>
   <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
+    <div id="app">
+      <!-- 3D WebGL Stage -->
+      <div id="canvas-mount"></div>
+
+      <!-- Floating Stunt / Pickup Toasts -->
+      <div id="toast-container"></div>
+
+      <!-- In-Game HUD -->
+      <div id="hud" class="hidden">
+        <!-- Top Row -->
+        <div class="hud-top">
+          <!-- Top-Left: Fuel, Nitro & Coins -->
+          <div class="hud-top-left">
+            <div id="fuel-card" class="hud-panel hud-gauge-card">
+              <div class="gauge-row">
+                <span class="gauge-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 22V6a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v16"/>
+                    <path d="M15 10h2a2 2 0 0 1 2 2v4a2 2 0 0 0 2 2h0a2 2 0 0 0 2-2V9.8a2 2 0 0 0-.6-1.4L19 5"/>
+                    <path d="M6 10h6"/>
+                    <path d="M2 22h14"/>
+                  </svg>
+                  FUEL
+                </span>
+                <span id="fuel-text" class="gauge-value tabular">100%</span>
+              </div>
+              <div class="gauge-track">
+                <div id="fuel-fill" class="gauge-fill fuel-fill-ok"></div>
+              </div>
+            </div>
+
+            <div id="nitro-card" class="hud-panel hud-gauge-card">
+              <div class="gauge-row">
+                <span class="gauge-label">
+                  <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+                  </svg>
+                  NITRO
+                </span>
+                <span id="nitro-text" class="gauge-value nitro-ready tabular">READY</span>
+              </div>
+              <div class="gauge-track">
+                <div id="nitro-fill" class="gauge-fill nitro-fill-ready"></div>
+                <div class="nitro-threshold"></div>
+              </div>
+            </div>
+
+            <div class="hud-panel hud-coins-card">
+              <span class="coin-badge">$</span>
+              <span id="hud-coins" class="coin-total tabular">250</span>
+            </div>
+          </div>
+
+          <!-- Top-Center: Stage Progress & 11-Car Rank -->
+          <div class="hud-panel hud-top-center">
+            <div class="stage-header">
+              <div class="stage-title-wrap">
+                <span id="hud-rank-badge" class="rank-badge hidden">1/11</span>
+                <span id="hud-stage-label" class="stage-name">LVL 1 · GOLDEN STEPPE</span>
+              </div>
+              <span id="hud-dist-label" class="stage-dist tabular">0 / 1000m</span>
+            </div>
+            <div class="progress-track">
+              <div id="hud-progress-fill" class="progress-fill"></div>
+              <div id="hud-rival-dots" class="rival-dots-layer"></div>
+            </div>
+          </div>
+
+          <!-- Top-Right: Mute & Pause -->
+          <div class="hud-top-right">
+            <button id="btn-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">
+              <svg id="icon-vol-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
+                <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
+              </svg>
+              <svg id="icon-vol-off" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
+                <line x1="23" y1="9" x2="17" y2="15"/>
+                <line x1="17" y1="9" x2="23" y2="15"/>
+              </svg>
+            </button>
+            <button id="btn-pause" class="icon-btn" title="Pause (Esc)" aria-label="Pause">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="6" y="4" width="4" height="16" rx="1"/>
+                <rect x="14" y="4" width="4" height="16" rx="1"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bottom Row: Steering Wheel + Camera/Speedo + Pedals -->
+        <div class="hud-bottom">
+          <!-- Interactive Steering Wheel (Bottom-Left) -->
+          <div class="steering-cluster">
+            <div id="steer-wheel" class="steer-wheel-btn" role="slider" aria-label="Steering Wheel">
+              <svg id="steer-svg" viewBox="0 0 120 120">
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="14" />
+                <circle cx="60" cy="60" r="50" fill="none" stroke="#475569" stroke-width="2" />
+                <!-- Top Red Center Alignment Band -->
+                <path d="M 52 10.5 A 50 50 0 0 1 68 10.5" fill="none" stroke="#ef4444" stroke-width="11" stroke-linecap="butt" />
+                <!-- Metallic Spokes -->
+                <path d="M 16 60 L 45 60 M 75 60 L 104 60 M 60 75 L 60 106" stroke="#94a3b8" stroke-width="9" stroke-linecap="round" />
+                <!-- Center Horn Hub -->
+                <circle cx="60" cy="60" r="17" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5" />
+                <text x="60" y="64" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="900">4x4</text>
+              </svg>
+            </div>
+            <div class="steer-hint">← / → STEER</div>
+          </div>
+
+          <!-- Center: 360° Camera Bar + Speedometer/RPM -->
+          <div class="hud-bottom-center">
+            <div class="camera-bar">
+              <button class="cam-btn active" data-cam="CHASE_3D">CHASE</button>
+              <button class="cam-btn" data-cam="SIDE_3D">SIDE 3D</button>
+              <button class="cam-btn" data-cam="ORBIT_360">360°</button>
+              <span id="cam-angle-label" class="cam-angle-tag tabular">274°</span>
+            </div>
+
+            <div class="speedo-card">
+              <div class="speedo-dial">
+                <svg width="82" height="50" viewBox="0 0 82 50">
+                  <path d="M 8 44 A 33 33 0 0 1 74 44" fill="none" stroke="#1e293b" stroke-width="7" stroke-linecap="round" />
+                  <path
+                    id="speedo-arc"
+                    d="M 8 44 A 33 33 0 0 1 74 44"
+                    fill="none"
+                    stroke="#f59e0b"
+                    stroke-width="7"
+                    stroke-linecap="round"
+                    stroke-dasharray="104"
+                    stroke-dashoffset="104"
+                  />
+                </svg>
+                <div class="speedo-readout">
+                  <div id="hud-speed" class="speedo-num tabular">0</div>
+                  <div class="speedo-unit">KM/H</div>
+                </div>
+              </div>
+
+              <div class="rpm-cluster">
+                <div class="rpm-label-row">
+                  <span>RPM</span>
+                  <span id="hud-vehicle-short">CRUISER</span>
+                </div>
+                <div id="rpm-bars" class="rpm-bars"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom-Right: Nitro, Brake, Gas Pedals -->
+          <div class="pedals-cluster">
+            <button id="btn-nitro" class="pedal-btn pedal-nitro" type="button">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+              </svg>
+              <span id="btn-nitro-label" class="pedal-title">NITRO</span>
+              <span class="pedal-key">SPACE</span>
+            </button>
+            <button id="btn-brake" class="pedal-btn pedal-brake" type="button">
+              <span class="pedal-title">BRAKE</span>
+              <span class="pedal-key">↓ / S</span>
+            </button>
+            <button id="btn-gas" class="pedal-btn pedal-gas" type="button">
+              <span class="pedal-title">GAS</span>
+              <span class="pedal-key">↑ / W</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- TITLE OVERLAY -->
+      <div id="overlay-title" class="overlay">
+        <div class="modal-card">
+          <div class="title-eyebrow">3D MOUNTAIN OFF-ROAD &amp; RALLY</div>
+          <h1 class="modal-title">STEPPE RIDGE 4x4</h1>
+          <p class="modal-subtitle">
+            Choose rugged hill-climb survival or battle 10 fierce AI rivals in a full 360° mountain rally with limited Nitro boost.
+          </p>
+
+          <div class="mode-grid">
+            <button id="mode-btn-offroad" class="mode-card selected-offroad" type="button">
+              <div id="mode-offroad-tag" class="mode-tag">STAGE 1 · SOLO</div>
+              <div class="mode-name">Off-Road Climb</div>
+              <div class="mode-desc">Steep ridges, swaying wooden bridges, mud pits, chasms &amp; fuel survival.</div>
+            </button>
+
+            <button id="mode-btn-race" class="mode-card" type="button">
+              <div id="mode-race-tag" class="mode-tag race">RACE 1 · 10 RIVALS</div>
+              <div class="mode-name">Rally Race</div>
+              <div class="mode-desc">11-car high-speed mountain championship vs 10 aggressive AI racers.</div>
+            </button>
+          </div>
+
+          <div class="active-car-strip">
+            <div class="car-strip-left">
+              <div id="title-car-swatch" class="car-swatch"></div>
+              <div>
+                <div id="title-car-name" class="car-strip-name">Land Cruiser 4x4</div>
+                <div id="title-car-meta" class="car-strip-meta">250 Coins · 2/6 Cars Unlocked</div>
+              </div>
+            </div>
+            <button id="btn-title-garage" class="btn btn-secondary btn-small" type="button">GARAGE &amp; CARS</button>
+          </div>
+
+          <div class="controls-grid">
+            <div><span class="kbd">↑ / W</span> Gas · <span class="kbd">↓ / S</span> Brake</div>
+            <div><span class="kbd">← / →</span> Steer Wheel</div>
+            <div><span class="kbd">SPACE</span> Nitro (Cooldown)</div>
+            <div><span class="kbd">DRAG / Q E</span> 360° Camera</div>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-play" class="btn btn-primary" type="button">START OFF-ROAD CLIMB</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PAUSE OVERLAY -->
+      <div id="overlay-pause" class="overlay hidden">
+        <div class="modal-card">
+          <div class="title-eyebrow">STAGE PAUSED</div>
+          <h2 id="pause-heading" class="modal-title">Paused</h2>
+          <p class="modal-subtitle">Drag the 3D scene anytime to inspect your 4x4 in 360 degrees.</p>
+          <div class="btn-row">
+            <button id="btn-resume" class="btn btn-primary" type="button">RESUME</button>
+            <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART</button>
+          </div>
+          <div class="btn-row">
+            <button id="btn-pause-garage" class="btn btn-secondary" type="button">GARAGE &amp; CARS</button>
+            <button id="btn-pause-title" class="btn btn-secondary" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GAME OVER OVERLAY -->
+      <div id="overlay-gameover" class="overlay hidden">
+        <div class="modal-card">
+          <div class="title-eyebrow" style="color: #f87171">RUN ENDED</div>
+          <h2 id="go-reason" class="modal-title">Driver Down</h2>
+          <p id="go-subtitle" class="modal-subtitle">Upgrade suspension, tires, or switch to a heavier 4x4 in the garage.</p>
+          <div class="summary-grid">
+            <div class="summary-box">
+              <div class="summary-label">Distance</div>
+              <div id="go-dist" class="summary-val tabular">0m</div>
+            </div>
+            <div class="summary-box">
+              <div class="summary-label">Run Coins</div>
+              <div id="go-coins" class="summary-val gold tabular">+0</div>
+            </div>
+            <div class="summary-box">
+              <div class="summary-label">Bank Total</div>
+              <div id="go-bank" class="summary-val tabular">250</div>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-go-retry" class="btn btn-primary" type="button">TRY AGAIN</button>
+            <button id="btn-go-garage" class="btn btn-secondary" type="button">GARAGE &amp; CARS</button>
+            <button id="btn-go-title" class="btn btn-secondary" type="button">MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- LEVEL / RACE COMPLETE OVERLAY -->
+      <div id="overlay-complete" class="overlay hidden">
+        <div class="modal-card">
+          <div id="comp-eyebrow" class="title-eyebrow">STAGE COMPLETE</div>
+          <h2 id="comp-title" class="modal-title">Summit Reached!</h2>
+          <p id="comp-subtitle" class="modal-subtitle">Great driving through the mountain pass.</p>
+          <div class="summary-grid">
+            <div class="summary-box">
+              <div id="comp-stat1-label" class="summary-label">Stage Bonus</div>
+              <div id="comp-stat1-val" class="summary-val gold tabular">+250</div>
+            </div>
+            <div class="summary-box">
+              <div class="summary-label">Run Coins</div>
+              <div id="comp-stat2-val" class="summary-val tabular">+0</div>
+            </div>
+            <div class="summary-box">
+              <div class="summary-label">Bank Total</div>
+              <div id="comp-stat3-val" class="summary-val sky tabular">500</div>
+            </div>
+          </div>
+
+          <div id="comp-standings" class="standings-wrap hidden"></div>
+
+          <div class="btn-row">
+            <button id="btn-comp-next" class="btn btn-primary" type="button">NEXT STAGE</button>
+            <button id="btn-comp-garage" class="btn btn-secondary" type="button">GARAGE &amp; CARS</button>
+            <button id="btn-comp-title" class="btn btn-secondary" type="button">MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- GARAGE & 6-CAR SHOWROOM OVERLAY -->
+      <div id="overlay-garage" class="overlay hidden">
+        <div class="modal-card wide">
+          <div class="garage-header">
+            <div>
+              <div class="title-eyebrow">WORKSHOP &amp; SHOWROOM</div>
+              <h2 class="modal-title">4x4 Garage</h2>
+            </div>
+            <div class="hud-panel hud-coins-card">
+              <span class="coin-badge">$</span>
+              <span id="garage-coins" class="coin-total tabular">250</span>
+            </div>
+          </div>
+
+          <div class="garage-tabs">
+            <button id="tab-vehicles" class="tab-btn active" type="button">6 VEHICLES</button>
+            <button id="tab-upgrades" class="tab-btn" type="button">UPGRADES</button>
+          </div>
+
+          <div id="garage-vehicles-panel" class="vehicles-grid"></div>
+          <div id="garage-upgrades-panel" class="upgrades-grid hidden"></div>
+
+          <div class="btn-row">
+            <button id="btn-garage-drive" class="btn btn-primary" type="button">DRIVE NOW</button>
+            <button id="btn-garage-back" class="btn btn-secondary" type="button">BACK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <script type="module" src="./js/main.js"></script>
   </body>
 </html>

@@ -1,279 +1,6 @@
-export type SurfaceType = 'grass' | 'rock' | 'mud' | 'chasm';
+// Steppe Ridge 4x4 — Configuration, Vehicles, Biomes, Upgrades & Save Storage (Pure JavaScript)
 
-export type GameState = 'TITLE' | 'PLAYING' | 'PAUSED' | 'LEVEL_COMPLETE' | 'GAME_OVER' | 'GARAGE';
-
-export type GameMode = 'OFFROAD' | 'RACE';
-
-export type CameraMode = 'SIDE_3D' | 'CHASE_3D' | 'ORBIT_3D' | 'ORBIT_360';
-
-export type VehicleId = 'niva' | 'cruiser' | 'raptor' | 'gclass' | 'buggy' | 'trophy';
-
-export interface VehicleSpec {
-  id: VehicleId;
-  name: string;
-  tagline: string;
-  bodyStyle: 'suv' | 'cruiser' | 'pickup' | 'gclass' | 'buggy' | 'trophy';
-  price: number;
-  paint: string;
-  accent: string;
-  trim: string;
-  rimColor: string;
-  torqueMult: number;
-  speedMult: number;
-  gripMult: number;
-  suspMult: number;
-  fuelMult: number;
-  nitroMult: number;
-  wheelRadiusScale: number;
-  stats: { power: number; speed: number; grip: number; nitro: number }; // 0..100 UI bars
-}
-
-export interface Upgrades {
-  engine: number;
-  suspension: number;
-  tires: number;
-  fuel: number;
-}
-
-export interface SaveData {
-  coins: number;
-  currentLevel: number;
-  bestLevel: number;
-  raceLevel: number;
-  bestRaceLevel: number;
-  muted: boolean;
-  selectedVehicle: VehicleId;
-  unlockedVehicles: VehicleId[];
-  upgrades: Upgrades;
-}
-
-export interface UpgradeDef {
-  key: keyof Upgrades;
-  name: string;
-  desc: string;
-  baseCost: number;
-  costScale: number;
-  statText: (lvl: number) => string;
-}
-
-export interface BiomePalette {
-  name: string;
-  skyTop: string;
-  skyMid: string;
-  skyBot: string;
-  fogColor: string;
-  sunColor: string;
-  hemiSky: string;
-  hemiGround: string;
-  grassTop: string;
-  grassSide: string;
-  dirtRoad: string;
-  rockColor: string;
-  mudColor: string;
-  pineColor: string;
-  snowPeak: string;
-  headlight: boolean;
-}
-
-export interface TerrainPoint {
-  x: number;
-  y: number;
-  surface: SurfaceType;
-}
-
-export interface BridgeNode {
-  x: number;
-  y: number;
-  baseY: number;
-  vy: number;
-  pinned: boolean;
-}
-
-export interface Bridge {
-  x1: number;
-  x2: number;
-  leftY: number;
-  rightY: number;
-  nodes: BridgeNode[];
-}
-
-export interface Boulder {
-  id: number;
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  r: number;
-  angle: number;
-  omega: number;
-  mass: number;
-  zOffset: number;
-}
-
-export interface Pickup {
-  id: number;
-  type: 'coin' | 'fuel' | 'nitro';
-  value: number;
-  x: number;
-  y: number;
-  zOffset: number;
-  collected: boolean;
-  bobPhase: number;
-}
-
-export interface RivalCar {
-  id: number;
-  name: string;
-  vehicleId: VehicleId;
-  paint: string;
-  accent: string;
-  x: number;
-  y: number;
-  z: number;
-  vx: number;
-  vz: number;
-  angle: number;
-  yaw: number;
-  roll: number;
-  steer: number;
-  wheelAngle: number;
-  baseSpeed: number;
-  skillTier: number;
-  targetLaneZ: number;
-  laneTimer: number;
-  nitroFuel: number;
-  nitroActive: boolean;
-  nitroCooldown: number;
-  finished: boolean;
-  finishTime: number;
-}
-
-export interface ChasmZone {
-  x1: number;
-  x2: number;
-  lipY: number;
-}
-
-export interface MudZone {
-  x1: number;
-  x2: number;
-}
-
-export interface SignProp {
-  x: number;
-  y: number;
-  label: string;
-}
-
-export interface LevelWorld {
-  level: number;
-  mode: GameMode;
-  biome: BiomePalette;
-  lengthMeters: number;
-  finishX: number;
-  startX: number;
-  points: TerrainPoint[];
-  bridges: Bridge[];
-  boulders: Boulder[];
-  mudZones: MudZone[];
-  chasmZones: ChasmZone[];
-  pickups: Pickup[];
-  signs: SignProp[];
-  sampleGround: (x: number) => { y: number; nx: number; ny: number; surface: SurfaceType };
-  idxAt: (x: number) => number;
-}
-
-export interface WheelState {
-  localX: number;
-  localY: number;
-  restExt: number;
-  minExt: number;
-  maxExt: number;
-  ext: number;
-  extVel: number;
-  angle: number;
-  omega: number;
-  wx: number;
-  wy: number;
-  grounded: boolean;
-  inMud: boolean;
-  mudCoat: number;
-  normalForce: number;
-  slip: number;
-  contactX: number;
-  contactY: number;
-  nx: number;
-  ny: number;
-}
-
-export interface TruckState {
-  x: number;
-  y: number;
-  vx: number;
-  vy: number;
-  angle: number;
-  omega: number;
-  mass: number;
-  invMass: number;
-  inertia: number;
-  invInertia: number;
-  wheelBaseHalf: number;
-  anchorY: number;
-  wheelRadius: number;
-  engineTorque: number;
-  maxWheelSpeed: number;
-  springK: number;
-  springDamp: number;
-  tireGrip: number;
-  airTorque: number;
-  fuel: number;
-  maxFuel: number;
-  nitro: number;
-  maxNitro: number;
-  nitroActive: boolean;
-  nitroCooldown: number;
-  outOfFuelTimer: number;
-  lowFuelBeepTimer: number;
-  wheels: [WheelState, WheelState];
-  rpm: number;
-  speedKmh: number;
-  throttleSmooth: number;
-  brakeSmooth: number;
-  z: number;
-  vz: number;
-  steer: number;
-  yaw: number;
-  roll: number;
-  airTime: number;
-  airRotationAccum: number;
-  headBob: number;
-  headBobVel: number;
-  crashed: boolean;
-  crashReason: string;
-  maxXReached: number;
-}
-
-export interface HudSnapshot {
-  fuelPct: number;
-  fuelFrac: number;
-  nitroPct: number;
-  nitroActive: boolean;
-  nitroCooldown: number;
-  coins: number;
-  runCoins: number;
-  level: number;
-  mode: GameMode;
-  biomeName: string;
-  distMeters: number;
-  lengthMeters: number;
-  speedKmh: number;
-  rpm: number;
-  racePosition: number;
-  totalRacers: number;
-  rivalProgress: number[];
-}
-
-export const VEHICLES: VehicleSpec[] = [
+export const VEHICLES = [
   {
     id: 'cruiser',
     name: 'Land Cruiser 4x4',
@@ -390,7 +117,7 @@ export const VEHICLES: VehicleSpec[] = [
   },
 ];
 
-export function getVehicleById(id: VehicleId): VehicleSpec {
+export function getVehicleById(id) {
   return VEHICLES.find((v) => v.id === id) || VEHICLES[0];
 }
 
@@ -402,7 +129,7 @@ export const TERRAIN_STEP = 28;
 export const GRAVITY = 880;
 export const MAX_UPGRADE_LEVEL = 10;
 
-export const UPGRADE_DEFS: UpgradeDef[] = [
+export const UPGRADE_DEFS = [
   {
     key: 'engine',
     name: 'Engine',
@@ -437,7 +164,7 @@ export const UPGRADE_DEFS: UpgradeDef[] = [
   },
 ];
 
-export const BIOMES: BiomePalette[] = [
+export const BIOMES = [
   {
     name: 'Golden Steppe',
     skyTop: '#1d5da3',
@@ -530,19 +257,19 @@ export const BIOMES: BiomePalette[] = [
   },
 ];
 
-export function clamp(v: number, min: number, max: number): number {
+export function clamp(v, min, max) {
   return v < min ? min : v > max ? max : v;
 }
 
-export function clampInt(v: number, min: number, max: number): number {
+export function clampInt(v, min, max) {
   return Math.max(min, Math.min(max, Math.floor(v)));
 }
 
-export function lerp(a: number, b: number, t: number): number {
+export function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
-export function defaultSave(): SaveData {
+export function defaultSave() {
   return {
     coins: 250,
     currentLevel: 1,
@@ -556,19 +283,19 @@ export function defaultSave(): SaveData {
   };
 }
 
-export function loadSave(): SaveData {
+export function loadSave() {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return defaultSave();
     const parsed = JSON.parse(raw);
-    const validIds = new Set<VehicleId>(VEHICLES.map((v) => v.id));
-    const parsedUnlocked: VehicleId[] = Array.isArray(parsed.unlockedVehicles)
-      ? parsed.unlockedVehicles.filter((id: unknown): id is VehicleId => typeof id === 'string' && validIds.has(id as VehicleId))
+    const validIds = new Set(VEHICLES.map((v) => v.id));
+    const parsedUnlocked = Array.isArray(parsed.unlockedVehicles)
+      ? parsed.unlockedVehicles.filter((id) => typeof id === 'string' && validIds.has(id))
       : [];
-    const unlockedSet = new Set<VehicleId>(['cruiser', 'niva', ...parsedUnlocked]);
-    const sel: VehicleId =
-      typeof parsed.selectedVehicle === 'string' && unlockedSet.has(parsed.selectedVehicle as VehicleId)
-        ? (parsed.selectedVehicle as VehicleId)
+    const unlockedSet = new Set(['cruiser', 'niva', ...parsedUnlocked]);
+    const sel =
+      typeof parsed.selectedVehicle === 'string' && unlockedSet.has(parsed.selectedVehicle)
+        ? parsed.selectedVehicle
         : 'cruiser';
 
     return {
@@ -592,7 +319,7 @@ export function loadSave(): SaveData {
   }
 }
 
-export function persistSave(save: SaveData): void {
+export function persistSave(save) {
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(save));
   } catch {
@@ -600,25 +327,32 @@ export function persistSave(save: SaveData): void {
   }
 }
 
-export function getLevelDistanceMeters(lvl: number, mode: GameMode = 'OFFROAD'): number {
+export function getLevelDistanceMeters(lvl, mode = 'OFFROAD') {
   if (mode === 'RACE') {
     return 1200 + (lvl - 1) * 350;
   }
   return 1000 + (lvl - 1) * 500;
 }
 
-export function getBiomeForLevel(lvl: number): BiomePalette {
+export function getBiomeForLevel(lvl) {
   return BIOMES[(lvl - 1) % BIOMES.length];
 }
 
-export function getUpgradeCost(def: UpgradeDef, currentLvl: number): number {
+export function getUpgradeCost(def, currentLvl) {
   return Math.round((def.baseCost * Math.pow(def.costScale, currentLvl - 1)) / 10) * 10;
 }
 
-export function physToWorldX(px: number): number {
+export function physToWorldX(px) {
   return px * WORLD_SCALE;
 }
 
-export function physToWorldY(py: number): number {
+export function physToWorldY(py) {
   return (BASELINE_Y - py) * WORLD_SCALE;
+}
+
+export function formatOrdinal(n) {
+  if (n === 1) return '1st';
+  if (n === 2) return '2nd';
+  if (n === 3) return '3rd';
+  return `${n}th`;
 }

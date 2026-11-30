@@ -1,23 +1,7 @@
+// Steppe Ridge 4x4 — Realistic 3D Vehicles & Spoked Off-Road Wheels (Pure JavaScript)
 import * as THREE from 'three';
-import { VehicleSpec } from './types';
 
-export interface VehicleBodyParts {
-  bodyGroup: THREE.Group;
-  driverHead: THREE.Group;
-  cabSteeringWheel: THREE.Group;
-  headlightBeams: THREE.Group;
-  spareCan: THREE.Group;
-  dualExhaust: THREE.Mesh;
-  nitroFlames: THREE.Group;
-  brakeLightsMat: THREE.MeshStandardMaterial;
-}
-
-export function createRealisticWheel(
-  tireMat: THREE.MeshStandardMaterial,
-  rimMat: THREE.MeshStandardMaterial,
-  caliperColor = '#dc2626',
-  highDetail = true
-): THREE.Group {
+export function createRealisticWheel(tireMat, rimMat, caliperColor = '#dc2626', highDetail = true) {
   const g = new THREE.Group();
 
   // Main contoured rubber tire
@@ -58,7 +42,7 @@ export function createRealisticWheel(
   const innerDisc = new THREE.Mesh(new THREE.CylinderGeometry(0.6, 0.6, 0.95, 14).rotateX(Math.PI / 2), innerDarkMat);
   g.add(innerDisc);
 
-  // Ventilated metallic brake rotor + performance caliper (visible through spokes)
+  // Ventilated metallic brake rotor + performance caliper
   if (highDetail) {
     const rotorMat = new THREE.MeshStandardMaterial({ color: '#9ca3af', roughness: 0.32, metalness: 0.88 });
     const rotor = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.46, 0.96, 16).rotateX(Math.PI / 2), rotorMat);
@@ -76,7 +60,7 @@ export function createRealisticWheel(
     g.add(sp);
   }
 
-  // Center locking hub + lug bolts
+  // Center locking hub
   const hubMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.35, metalness: 0.7 });
   const hub = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.24, 1.03, 12).rotateX(Math.PI / 2), hubMat);
   g.add(hub);
@@ -84,18 +68,12 @@ export function createRealisticWheel(
   return g;
 }
 
-export function buildVehicleBody(
-  spec: VehicleSpec,
-  paintOverride?: string,
-  accentOverride?: string,
-  isPlayer = true
-): VehicleBodyParts {
+export function buildVehicleBody(spec, paintOverride, accentOverride, isPlayer = true) {
   const bodyGroup = new THREE.Group();
 
   const paintColor = paintOverride || spec.paint;
   const accentColor = accentOverride || spec.accent;
 
-  // Automotive metallic clearcoat paint
   const paintMat = new THREE.MeshPhysicalMaterial({
     color: paintColor,
     roughness: 0.28,
@@ -154,7 +132,7 @@ export function buildVehicleBody(
 
   const style = spec.bodyStyle;
 
-  // 1. Heavy Steel Chassis Rails + Skid Plate (shared engineering foundation)
+  // 1. Heavy Steel Chassis Rails + Skid Plate
   const frame = new THREE.Mesh(new THREE.BoxGeometry(6.7, 0.38, 2.05), darkSteelMat);
   frame.position.set(0, -0.58, 0);
   frame.castShadow = isPlayer;
@@ -181,7 +159,7 @@ export function buildVehicleBody(
     bodyGroup.add(hook);
   }
 
-  // Sculpted wheel-arch fender flares (front & rear, left & right)
+  // Sculpted wheel-arch fender flares
   const flareGeo = new THREE.BoxGeometry(1.9, 0.24, 0.24);
   for (const fx of [-2.42, 2.42]) {
     for (const fz of [-1.42, 1.42]) {
@@ -200,7 +178,6 @@ export function buildVehicleBody(
 
   // 2. Style-Specific Sculpted Automotive Body Shell
   if (style === 'cruiser') {
-    // Expedition Land Cruiser 4x4 SUV
     const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(6.8, 0.96, 2.74), paintMat);
     lowerBody.position.set(0.05, 0.08, 0);
     lowerBody.castShadow = isPlayer;
@@ -215,7 +192,6 @@ export function buildVehicleBody(
     cabin.position.set(-0.95, 1.08, 0);
     cabin.castShadow = isPlayer;
 
-    // Tinted glass wrap
     const wind = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.05, 2.22), glassMat);
     wind.position.set(1.04, 1.08, 0);
     wind.rotation.z = 0.26;
@@ -224,21 +200,21 @@ export function buildVehicleBody(
     const rearWin = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.78, 2.1), glassMat);
     rearWin.position.set(-2.88, 1.12, 0);
 
-    // Expedition roof rack + LED light bar
     const rack = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.14, 2.1), darkSteelMat);
     rack.position.set(-0.95, 1.76, 0);
     const lightBar = new THREE.Mesh(new THREE.BoxGeometry(0.18, 0.14, 1.75), headlightMat);
     lightBar.position.set(0.76, 1.76, 0);
 
-    // Rear tailgate mounted spare tire
-    const spareWheel = new THREE.Mesh(new THREE.CylinderGeometry(0.76, 0.76, 0.42, 16).rotateZ(Math.PI / 2), darkSteelMat);
+    const spareWheel = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.76, 0.76, 0.42, 16).rotateZ(Math.PI / 2),
+      darkSteelMat
+    );
     spareWheel.position.set(-3.48, 0.56, 0);
     const spareHub = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.45, 12).rotateZ(Math.PI / 2), chromeMat);
     spareHub.position.set(-3.48, 0.56, 0);
 
     bodyGroup.add(lowerBody, hood, cabin, wind, sideWin, rearWin, rack, lightBar, spareWheel, spareHub);
   } else if (style === 'suv') {
-    // Classic Niva Taiga 4x4 (compact upright mountain legend)
     const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(6.1, 0.9, 2.56), paintMat);
     lowerBody.position.set(0.05, 0.05, 0);
     lowerBody.castShadow = isPlayer;
@@ -258,7 +234,6 @@ export function buildVehicleBody(
     const sideWin = new THREE.Mesh(new THREE.BoxGeometry(2.92, 0.74, 2.38), glassMat);
     sideWin.position.set(-0.85, 1.06, 0);
 
-    // Iconic front steel bullbar
     const bullBar = new THREE.Mesh(new THREE.TorusGeometry(0.55, 0.06, 6, 12, Math.PI), darkSteelMat);
     bullBar.position.set(3.52, 0.05, 0);
     bullBar.rotation.y = Math.PI / 2;
@@ -268,7 +243,6 @@ export function buildVehicleBody(
 
     bodyGroup.add(lowerBody, hood, hoodVent, cabin, wind, sideWin, bullBar, roofRack);
   } else if (style === 'pickup') {
-    // Wide-track Raptor Desert Twin-Cab Pickup
     const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(6.95, 0.94, 2.86), paintMat);
     lowerBody.position.set(0.05, 0.08, 0);
     lowerBody.castShadow = isPlayer;
@@ -278,7 +252,6 @@ export function buildVehicleBody(
     const scoop = new THREE.Mesh(new THREE.BoxGeometry(0.95, 0.16, 1.1), accentMat);
     scoop.position.set(2.35, 0.86, 0);
 
-    // Twin cab (open rear cargo bed behind it)
     const cab = new THREE.Mesh(new THREE.BoxGeometry(2.45, 1.15, 2.54), paintMat);
     cab.position.set(0.1, 1.08, 0);
     cab.castShadow = isPlayer;
@@ -288,10 +261,12 @@ export function buildVehicleBody(
     const sideWin = new THREE.Mesh(new THREE.BoxGeometry(2.05, 0.72, 2.58), glassMat);
     sideWin.position.set(0.1, 1.12, 0);
 
-    // Open bed recess + tubular sport roll bar + quad roof floodlights
     const bedFloor = new THREE.Mesh(new THREE.BoxGeometry(2.2, 0.18, 2.42), darkSteelMat);
     bedFloor.position.set(-2.22, 0.48, 0);
-    const rollArch = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.32, 8).rotateX(Math.PI / 2), darkSteelMat);
+    const rollArch = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.09, 0.09, 2.32, 8).rotateX(Math.PI / 2),
+      darkSteelMat
+    );
     rollArch.position.set(-1.35, 1.56, 0);
     for (const lz of [-1.1, 1.1]) {
       const post = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, 1.25, 8), darkSteelMat);
@@ -302,28 +277,28 @@ export function buildVehicleBody(
       bodyGroup.add(post, brace);
     }
     for (const fz of [-0.72, -0.24, 0.24, 0.72]) {
-      const pod = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 0.16, 10).rotateZ(Math.PI / 2), headlightMat);
+      const pod = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.14, 0.14, 0.16, 10).rotateZ(Math.PI / 2),
+        headlightMat
+      );
       pod.position.set(-1.26, 1.72, fz);
       bodyGroup.add(pod);
     }
 
     bodyGroup.add(lowerBody, hood, scoop, cab, wind, sideWin, bedFloor, rollArch);
   } else if (style === 'gclass') {
-    // G-63 Mountain V8 (armored boxy luxury 4x4)
     const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(6.65, 1.02, 2.78), paintMat);
     lowerBody.position.set(0.02, 0.12, 0);
     lowerBody.castShadow = isPlayer;
 
     const hood = new THREE.Mesh(new THREE.BoxGeometry(2.15, 0.32, 2.66), paintMat);
     hood.position.set(2.24, 0.72, 0);
-    // Signature top-of-fender turn-signal pods
     for (const tz of [-1.15, 1.15]) {
       const pod = new THREE.Mesh(new THREE.BoxGeometry(0.32, 0.16, 0.14), amberMat);
       pod.position.set(2.9, 0.94, tz);
       bodyGroup.add(pod);
     }
 
-    // Crisp upright armored cabin + red accent beltline stripe
     const cabin = new THREE.Mesh(new THREE.BoxGeometry(4.05, 1.28, 2.64), paintMat);
     cabin.position.set(-1.02, 1.22, 0);
     cabin.castShadow = isPlayer;
@@ -336,13 +311,17 @@ export function buildVehicleBody(
     const sideWin = new THREE.Mesh(new THREE.BoxGeometry(3.62, 0.78, 2.68), glassMat);
     sideWin.position.set(-1.02, 1.28, 0);
 
-    // Rear hard-shell spare tire case with chrome ring
-    const caseRing = new THREE.Mesh(new THREE.CylinderGeometry(0.82, 0.82, 0.44, 18).rotateZ(Math.PI / 2), chromeMat);
+    const caseRing = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.82, 0.82, 0.44, 18).rotateZ(Math.PI / 2),
+      chromeMat
+    );
     caseRing.position.set(-3.45, 0.62, 0);
-    const caseCenter = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.48, 16).rotateZ(Math.PI / 2), paintMat);
+    const caseCenter = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.7, 0.7, 0.48, 16).rotateZ(Math.PI / 2),
+      paintMat
+    );
     caseCenter.position.set(-3.45, 0.62, 0);
 
-    // Side-exit twin chrome exhaust tips
     for (const ez of [-1.45, 1.45]) {
       const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.65, 8).rotateX(Math.PI / 2), chromeMat);
       tip.position.set(-0.9, -0.44, ez);
@@ -351,7 +330,6 @@ export function buildVehicleBody(
 
     bodyGroup.add(lowerBody, hood, cabin, beltStripe, wind, sideWin, caseRing, caseCenter);
   } else if (style === 'buggy') {
-    // Dakar Raid Tubular Rally Buggy
     const hull = new THREE.Mesh(new THREE.BoxGeometry(6.55, 0.78, 2.52), paintMat);
     hull.position.set(0.05, 0.02, 0);
     hull.castShadow = isPlayer;
@@ -368,7 +346,6 @@ export function buildVehicleBody(
     wind.position.set(1.08, 0.86, 0);
     wind.rotation.z = 0.52;
 
-    // Roof rally intake scoop + rear aero wing
     const roofScoop = new THREE.Mesh(new THREE.BoxGeometry(1.15, 0.28, 0.9), paintMat);
     roofScoop.position.set(-0.4, 1.44, 0);
     const wing = new THREE.Mesh(new THREE.BoxGeometry(0.72, 0.12, 2.6), accentMat);
@@ -382,7 +359,6 @@ export function buildVehicleBody(
 
     bodyGroup.add(hull, nose, canopy, wind, roofScoop, wing);
   } else {
-    // Baja Trophy Titan (widebody desert monster truck)
     const lowerBody = new THREE.Mesh(new THREE.BoxGeometry(7.05, 1.0, 2.98), paintMat);
     lowerBody.position.set(0.05, 0.14, 0);
     lowerBody.castShadow = isPlayer;
@@ -401,13 +377,18 @@ export function buildVehicleBody(
     const sideWin = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.72, 2.62), glassMat);
     sideWin.position.set(0.25, 1.22, 0);
 
-    // Racing stripe + rear angled trophy spare tires + cage
     const stripe = new THREE.Mesh(new THREE.BoxGeometry(4.8, 0.06, 0.72), chromeMat);
     stripe.position.set(1.2, 1.76, 0);
-    const rearSpare1 = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.56, 16).rotateX(Math.PI / 2), darkSteelMat);
+    const rearSpare1 = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.86, 0.86, 0.56, 16).rotateX(Math.PI / 2),
+      darkSteelMat
+    );
     rearSpare1.position.set(-2.1, 0.92, -0.58);
     rearSpare1.rotation.z = 0.32;
-    const rearSpare2 = new THREE.Mesh(new THREE.CylinderGeometry(0.86, 0.86, 0.56, 16).rotateX(Math.PI / 2), darkSteelMat);
+    const rearSpare2 = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.86, 0.86, 0.56, 16).rotateX(Math.PI / 2),
+      darkSteelMat
+    );
     rearSpare2.position.set(-2.1, 0.92, 0.58);
     rearSpare2.rotation.z = 0.32;
     const lightBar = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.16, 2.1), headlightMat);
@@ -416,7 +397,7 @@ export function buildVehicleBody(
     bodyGroup.add(lowerBody, hood, powerScoop, cab, wind, sideWin, stripe, rearSpare1, rearSpare2, lightBar);
   }
 
-  // 3. Detailed Front Radiator Grille, Headlights, Turn Signals, Tail-Lights, Side Mirrors & Door Handles
+  // 3. Detailed Front Radiator Grille, Headlights, Turn Signals, Tail-Lights, Wing Mirrors & Handles
   const grilleHousing = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.64, 1.85), darkSteelMat);
   grilleHousing.position.set(3.48, 0.16, 0);
   bodyGroup.add(grilleHousing);
@@ -431,7 +412,6 @@ export function buildVehicleBody(
   badge.position.set(3.58, 0.18, 0);
   bodyGroup.add(badge);
 
-  // Twin projector headlights + amber corner indicators
   for (const hz of [-1.06, 1.06]) {
     const lens =
       style === 'suv' || style === 'gclass'
@@ -443,14 +423,12 @@ export function buildVehicleBody(
     bodyGroup.add(lens, indicator);
   }
 
-  // Rear LED brake tail-lights
   for (const tz of [-1.08, 1.08]) {
     const tail = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.44, 0.42), brakeLightsMat);
     tail.position.set(-3.4, 0.22, tz);
     bodyGroup.add(tail);
   }
 
-  // Side wing mirrors & chrome door handles
   for (const mz of [-1.52, 1.52]) {
     const mirror = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.22, 0.28), accentMat);
     mirror.position.set(0.95, 0.88, mz);
@@ -493,7 +471,7 @@ export function buildVehicleBody(
   nitroFlames.visible = false;
   bodyGroup.add(nitroFlames);
 
-  // 5. Headlight Volumetric Cones (night/glacier/sunset biomes)
+  // 5. Headlight Volumetric Cones
   const headlightBeams = new THREE.Group();
   const beamMat = new THREE.MeshBasicMaterial({
     color: '#fef9c3',
@@ -514,7 +492,7 @@ export function buildVehicleBody(
   headlightBeams.visible = false;
   bodyGroup.add(headlightBeams);
 
-  // 6. Spare Fuel Jerrycan (visible when Fuel Tank upgraded >= 4)
+  // 6. Spare Fuel Jerrycan
   const spareCan = new THREE.Group();
   const canBody = new THREE.Mesh(
     new THREE.BoxGeometry(0.55, 0.72, 0.34),

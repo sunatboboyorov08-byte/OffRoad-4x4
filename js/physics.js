@@ -1,32 +1,18 @@
+// Steppe Ridge 4x4 — 360 Hz 4x4 Suspension Physics, Procedural Terrain, Limited Nitro & 10 AI Rivals (Pure JS)
 import {
   BASELINE_Y,
-  Boulder,
-  Bridge,
-  ChasmZone,
   GRAVITY,
-  GameMode,
-  LevelWorld,
-  MudZone,
   PX_PER_METER,
-  Pickup,
-  RivalCar,
-  SignProp,
-  SurfaceType,
   TERRAIN_STEP,
-  TerrainPoint,
-  TruckState,
-  Upgrades,
   VEHICLES,
-  VehicleId,
-  VehicleSpec,
   clamp,
   clampInt,
   getBiomeForLevel,
   getLevelDistanceMeters,
   lerp,
-} from './types';
+} from './config.js';
 
-function mulberry32(seed: number): () => number {
+function mulberry32(seed) {
   let a = seed >>> 0;
   return () => {
     a |= 0;
@@ -37,7 +23,7 @@ function mulberry32(seed: number): () => number {
   };
 }
 
-export function generateLevelWorld(level: number, mode: GameMode = 'OFFROAD'): LevelWorld {
+export function generateLevelWorld(level, mode = 'OFFROAD') {
   const isRace = mode === 'RACE';
   const rand = mulberry32(level * (isRace ? 7331 : 9187) + (isRace ? 8819 : 4219));
   const lengthMeters = getLevelDistanceMeters(level, mode);
@@ -57,7 +43,7 @@ export function generateLevelWorld(level: number, mode: GameMode = 'OFFROAD'): L
   const p4 = rand() * Math.PI * 2;
   const p5 = rand() * Math.PI * 2;
 
-  const points: TerrainPoint[] = [];
+  const points = [];
   for (let i = 0; i < numPoints; i++) {
     const x = startX + i * TERRAIN_STEP;
     let envelope = 1;
@@ -87,15 +73,15 @@ export function generateLevelWorld(level: number, mode: GameMode = 'OFFROAD'): L
     points.push({ x, y, surface: 'grass' });
   }
 
-  const bridges: Bridge[] = [];
-  const boulders: Boulder[] = [];
-  const mudZones: MudZone[] = [];
-  const chasmZones: ChasmZone[] = [];
-  const signs: SignProp[] = [];
+  const bridges = [];
+  const boulders = [];
+  const mudZones = [];
+  const chasmZones = [];
+  const signs = [];
 
-  const idxAt = (x: number): number => clampInt(Math.round((x - startX) / TERRAIN_STEP), 0, points.length - 1);
+  const idxAt = (x) => clampInt(Math.round((x - startX) / TERRAIN_STEP), 0, points.length - 1);
 
-  const featureZones: Array<[number, number]> = [];
+  const featureZones = [];
   let cursorX = isRace ? 1650 : 1150;
   const minGap = isRace ? 1250 : Math.max(660, 1180 - level * 52);
   const maxGap = isRace ? 1850 : Math.max(980, 1680 - level * 60);
@@ -207,9 +193,9 @@ export function generateLevelWorld(level: number, mode: GameMode = 'OFFROAD'): L
     }
   }
 
-  const isInsideFeature = (x: number): boolean => featureZones.some(([a, b]) => x >= a && x <= b);
+  const isInsideFeature = (x) => featureZones.some(([a, b]) => x >= a && x <= b);
 
-  function sampleGround(x: number): { y: number; nx: number; ny: number; surface: SurfaceType } {
+  function sampleGround(x) {
     const fIdx = (x - startX) / TERRAIN_STEP;
     const i = clampInt(Math.floor(fIdx), 0, points.length - 2);
     const t = clamp(fIdx - i, 0, 1);
@@ -227,7 +213,7 @@ export function generateLevelWorld(level: number, mode: GameMode = 'OFFROAD'): L
     };
   }
 
-  function sampleDriveableY(x: number): number {
+  function sampleDriveableY(x) {
     for (const b of bridges) {
       if (x >= b.x1 && x <= b.x2) {
         const u = (x - b.x1) / (b.x2 - b.x1);
@@ -237,14 +223,13 @@ export function generateLevelWorld(level: number, mode: GameMode = 'OFFROAD'): L
     return sampleGround(x).y;
   }
 
-  // Trail rocks distributed across the wider 3D road so steering around them is active and rewarding
+  // Trail rocks across wide 3D road
   const boulderSpacing = Math.max(320, 680 - level * 42);
   let boulderId = 0;
   for (let bx = 920; bx < finishX - 350; bx += boulderSpacing * (0.72 + rand() * 0.56)) {
     if (isInsideFeature(bx)) continue;
     const g = sampleGround(bx);
     if (g.surface === 'chasm' || g.surface === 'mud') continue;
-    // Compact off-road trail stones (radius 7.5–12.5 px) distributed across lanes [-4.2, +4.2]
     const r = lerp(7.5, 11.2 + diff * 2.2, rand());
     boulders.push({
       id: boulderId++,
@@ -260,8 +245,8 @@ export function generateLevelWorld(level: number, mode: GameMode = 'OFFROAD'): L
     });
   }
 
-  // Fuel jerrycans (generous placement across varied lanes on the wider road)
-  const pickups: Pickup[] = [];
+  // Fuel jerrycans
+  const pickups = [];
   let pickupId = 0;
   const baseFuelGap = Math.min(245, 165 + (level - 1) * 8) * PX_PER_METER;
   let nextFuelX = Math.min(200, 150 + (level - 1) * 7) * PX_PER_METER;
@@ -309,7 +294,7 @@ export function generateLevelWorld(level: number, mode: GameMode = 'OFFROAD'): L
     }
   }
 
-  // Gold coin trails curving gracefully across the wider trail lanes
+  // Gold coin trails
   let coinCursor = 420;
   while (coinCursor < finishX - 240) {
     const count = 3 + Math.floor(rand() * 4);
@@ -343,7 +328,7 @@ export function generateLevelWorld(level: number, mode: GameMode = 'OFFROAD'): L
     coinCursor += lerp(360, 620, rand());
   }
 
-  // Blue Nitro Canisters scattered strategically along the trail (recharges limited Nitro boost!)
+  // Blue Nitro Canisters
   const nitroGap = (isRace ? 190 : 250) * PX_PER_METER;
   let nextNitroX = (isRace ? 140 : 185) * PX_PER_METER;
   while (nextNitroX < finishX - 240) {
@@ -399,7 +384,7 @@ export function generateLevelWorld(level: number, mode: GameMode = 'OFFROAD'): L
   };
 }
 
-export function createTruck(world: LevelWorld, upgrades: Upgrades, vehicle?: VehicleSpec): TruckState {
+export function createTruck(world, upgrades, vehicle) {
   const spec = vehicle || VEHICLES[0];
   const spawnX = 90;
   const groundY = world.sampleGround(spawnX).y;
@@ -409,7 +394,6 @@ export function createTruck(world: LevelWorld, upgrades: Upgrades, vehicle?: Veh
   const tireLvl = upgrades.tires;
   const fuelLvl = upgrades.fuel;
 
-  // Extended fuel capacity scaled by vehicle spec
   const maxFuel = (74 + (fuelLvl - 1) * 11) * spec.fuelMult;
   const maxNitro = 100 * spec.nitroMult;
   const wheelRadius = (22 + (tireLvl - 1) * 0.32) * spec.wheelRadiusScale;
@@ -512,7 +496,7 @@ export function createTruck(world: LevelWorld, upgrades: Upgrades, vehicle?: Veh
   };
 }
 
-function closestPointOnSegment(px: number, py: number, ax: number, ay: number, bx: number, by: number) {
+function closestPointOnSegment(px, py, ax, ay, bx, by) {
   const abx = bx - ax;
   const aby = by - ay;
   const abLenSq = abx * abx + aby * aby;
@@ -521,37 +505,16 @@ function closestPointOnSegment(px: number, py: number, ax: number, ay: number, b
   return { x: ax + abx * t, y: ay + aby * t, t };
 }
 
-function applyChassisImpulse(truck: TruckState, ix: number, iy: number, rx: number, ry: number): void {
+function applyChassisImpulse(truck, ix, iy, rx, ry) {
   truck.vx += ix * truck.invMass;
   truck.vy += iy * truck.invMass;
   truck.omega += (rx * iy - ry * ix) * truck.invInertia;
 }
 
-export interface StepCallbacks {
-  onCrashPoint: (px: number, py: number) => void;
-  onStunt: (label: string, bonus: number) => void;
-}
-
-export interface StepResult {
-  strongImpact: number;
-  gas: boolean;
-  brake: boolean;
-  hasFuel: boolean;
-  nitroActive: boolean;
-  nitroStarted: boolean;
-}
-
-export function stepPhysics(
-  dt: number,
-  world: LevelWorld,
-  truck: TruckState,
-  input: { gas: boolean; brake: boolean; steer: number; nitro?: boolean },
-  callbacks: StepCallbacks
-): StepResult {
+export function stepPhysics(dt, world, truck, input, callbacks) {
   const SUBSTEPS = 6;
   const h = dt / SUBSTEPS;
 
-  // Slower, longer-lasting fuel burn (even more forgiving in Rally Race mode so focus stays on racing!)
   const levelFuelDrain = (world.mode === 'RACE' ? 0.55 : 1.0) + (world.level - 1) * 0.05;
   const activeThrottle = (input.gas || input.brake || truck.nitroActive) && truck.fuel > 0 && !truck.crashed;
   if (!truck.crashed && truck.fuel > 0) {
@@ -563,7 +526,7 @@ export function stepPhysics(
   const wantNitro = Boolean(input.nitro) && hasFuel && !truck.crashed;
   const wasNitro = truck.nitroActive;
 
-  // Limited-use Nitro (Супер газ): requires cooldown = 0 AND >=35% charge to ignite, triggers 4.5s cooldown after burst!
+  // Limited-use Nitro with mandatory cooldown lockout
   if (truck.nitroCooldown > 0) {
     truck.nitroCooldown = Math.max(0, truck.nitroCooldown - dt);
   }
@@ -574,14 +537,13 @@ export function stepPhysics(
     if (truck.nitro <= 0.5) {
       truck.nitro = 0;
       truck.nitroActive = false;
-      truck.nitroCooldown = 4.8; // Lockout cooldown after full burn so it cannot be spammed!
+      truck.nitroCooldown = 4.8;
     }
   } else {
     if (wasNitro) {
-      truck.nitroCooldown = Math.max(truck.nitroCooldown, 3.6); // Mandatory cooldown between nitro bursts
+      truck.nitroCooldown = Math.max(truck.nitroCooldown, 3.6);
     }
     truck.nitroActive = false;
-    // Slow recharge only while driving (cannot instantly refill)
     if (!truck.crashed && hasFuel && truck.nitro < truck.maxNitro) {
       const rechargeRate = Math.abs(truck.vx) > 60 ? 6.8 : 2.2;
       truck.nitro = Math.min(truck.maxNitro, truck.nitro + rechargeRate * dt);
@@ -593,7 +555,6 @@ export function stepPhysics(
   const brake = hasFuel && input.brake && !truck.nitroActive && !truck.crashed;
   const targetSteer = truck.crashed ? 0 : clamp(input.steer, -1, 1);
 
-  // Smooth acceleration/brake throttle ramps & steering wheel damping
   truck.throttleSmooth = lerp(truck.throttleSmooth, gas ? 1 : 0, clamp(dt * (truck.nitroActive ? 14 : 7.5), 0, 1));
   truck.brakeSmooth = lerp(truck.brakeSmooth, brake ? 1 : 0, clamp(dt * 9.0, 0, 1));
   truck.steer = lerp(truck.steer, targetSteer, clamp(dt * 12, 0, 1));
@@ -668,7 +629,7 @@ export function stepPhysics(
       rock.omega *= Math.pow(0.55, h);
     }
 
-    // 3. Chassis Gravity, Linear Drag & Strong Angular Damping (rotational stability)
+    // 3. Chassis Gravity, Linear Drag & Strong Angular Damping
     truck.vy += GRAVITY * h;
     truck.vx *= Math.pow(0.96, h);
     truck.vy *= Math.pow(0.985, h);
@@ -702,13 +663,12 @@ export function stepPhysics(
       let bestPen = 0;
       let bestNx = 0;
       let bestNy = -1;
-      let contactSurface: SurfaceType | 'wood' = 'grass';
-      let hitBridgeNodeA: Bridge['nodes'][number] | null = null;
-      let hitBridgeNodeB: Bridge['nodes'][number] | null = null;
+      let contactSurface = 'grass';
+      let hitBridgeNodeA = null;
+      let hitBridgeNodeB = null;
       let hitBridgeT = 0;
-      let hitRock: Boulder | null = null;
+      let hitRock = null;
 
-      // Check if wheel is driving above a wooden bridge span so under-bridge ravine walls never snag it
       let overBridgeDeck = false;
       for (const b of world.bridges) {
         if (wx > b.x1 + 4 && wx < b.x2 - 4) {
@@ -721,7 +681,6 @@ export function stepPhysics(
         }
       }
 
-      // Terrain segments (finite-segment collision: no phantom half-plane walls past segment endpoints!)
       const iMin = world.idxAt(wx - truck.wheelRadius - TERRAIN_STEP);
       const iMax = Math.min(world.points.length - 2, world.idxAt(wx + truck.wheelRadius + TERRAIN_STEP));
       for (let i = iMin; i <= iMax; i++) {
@@ -759,7 +718,6 @@ export function stepPhysics(
             ny = dy / dist;
           }
         } else if (withinSpan && side <= 0) {
-          // Deep tunneling recovery ONLY when wheel center is directly below this exact segment
           pen = truck.wheelRadius - side;
         } else {
           continue;
@@ -775,7 +733,7 @@ export function stepPhysics(
         }
       }
 
-      // Wooden bridges (finite-segment collision)
+      // Wooden bridges
       for (const b of world.bridges) {
         if (wx < b.x1 - truck.wheelRadius || wx > b.x2 + truck.wheelRadius) continue;
         const nodes = b.nodes;
@@ -827,7 +785,7 @@ export function stepPhysics(
         }
       }
 
-      // Small trail rocks (Z-aware: steering left/right dodges them; rolling over gives a realistic soft bump)
+      // Small trail rocks
       for (const rock of world.boulders) {
         if (Math.abs(truck.z - rock.zOffset) > 1.38) continue;
         const dx = wx - rock.x;
@@ -839,7 +797,6 @@ export function stepPhysics(
           const pen = (minDist - dist) * 0.45;
           if (pen > bestPen) {
             bestPen = pen;
-            // Bias normal mostly upward so tiny pebbles nudge suspension instead of acting like brick walls
             const rnx = (dx / dist) * 0.42;
             const rny = Math.min(-0.85, dy / dist);
             const rLen = Math.hypot(rnx, rny) || 1;
@@ -910,7 +867,6 @@ export function stepPhysics(
         }
 
         if (hitRock) {
-          // Small stones kick and roll easily under the big 4x4 tires
           const rockPush = Math.min(360, totalNormalForce * 0.04 + Math.abs(hubVx) * 0.72) * h;
           hitRock.vx -= bestNx * rockPush * 1.8;
           hitRock.vy -= bestNy * rockPush * 0.5;
@@ -952,7 +908,6 @@ export function stepPhysics(
             driveForce = -truck.engineTorque * 0.62 * bias * (1 - revRatio * 0.7) * truck.brakeSmooth;
           }
         } else {
-          // Firm rolling resistance & hill-hold friction so tires don't slide loosely on flat dirt
           driveForce = -vt * (1.6 + rollDrag * 3.0);
         }
 
@@ -960,7 +915,6 @@ export function stepPhysics(
           driveForce -= vt * 6.2;
         }
 
-        // Strong dry-ground traction eliminates wheelspin ("букс") on flat & normal roads; only mud slips noticeably
         const dryFloor = contactSurface === 'mud' ? 420 : truck.nitroActive ? 3100 : 1850;
         const maxTraction = Math.max(dryFloor, totalNormalForce * surfMu * 1.75);
         const clampedForce = clamp(driveForce, -maxTraction, maxTraction);
@@ -968,7 +922,6 @@ export function stepPhysics(
         const slipRatio = contactSurface === 'mud' ? clamp(rawSlip, 0, 1.2) : clamp(rawSlip * 0.35, 0, 0.35);
         w.slip = slipRatio;
 
-        // Low CoM anti-squat application point keeps the 4x4 planted on climbs
         const tImpulse = clampedForce * h;
         applyChassisImpulse(truck, tx * tImpulse, ty * tImpulse, rx * 0.1, ry * 0.08);
 
@@ -998,20 +951,16 @@ export function stepPhysics(
       w.wy = wy;
     }
 
-    // 5. Controlled Pitch Stabilization, Slope-Aware Torque & Mid-Air Self-Leveling
+    // 5. Pitch Stabilization & Mid-Air Self-Leveling
     const normAng = Math.atan2(Math.sin(truck.angle), Math.cos(truck.angle));
     if (groundedCount === 0) {
-      // Controllable mid-air tilt + subtle natural leveling stabilization so jumps land cleanly
       if (gas) truck.omega -= truck.airTorque * h;
       if (brake) truck.omega += truck.airTorque * h;
       if (!gas && !brake) {
         truck.omega -= normAng * 1.8 * h;
       }
-      // Extra rotational air resistance prevents wild uncontrollable spinning
       truck.omega *= Math.pow(0.42, h);
     } else {
-      // Grounded driving: subtle controlled hood-lift on Gas & nose-dip on Brake
-      // Tight slope guard keeps all 4 tires firmly planted on hills and crests
       if (gas) {
         const slopeGuard = clamp((normAng + 0.18) / 0.24, 0, 1);
         truck.omega -= 3.8 * truck.throttleSmooth * slopeGuard * h;
@@ -1022,7 +971,6 @@ export function stepPhysics(
       }
     }
 
-    // Hard angular velocity cap eliminates wild flipping on bumps and jumps
     truck.omega = clamp(truck.omega, -3.2, 3.2);
 
     // 6. Chassis Body & Driver Head Collision
@@ -1108,7 +1056,7 @@ export function stepPhysics(
   truck.headBobVel += ((targetBob - truck.headBob) * 110 - truck.headBobVel * 11) * dt;
   truck.headBob += truck.headBobVel * dt;
 
-  // 3D Wide-Road Lateral Lane Steering Physics (steer left = -Z, steer right = +Z)
+  // 3D Wide-Road Lateral Lane Steering Physics
   const anyWheelGrounded = truck.wheels[0].grounded || truck.wheels[1].grounded;
   const onBridge = world.bridges.some((b) => truck.x >= b.x1 - 24 && truck.x <= b.x2 + 24);
   const maxLaneZ = onBridge ? 2.5 : 4.65;
@@ -1184,7 +1132,7 @@ export function stepPhysics(
 }
 
 /* ================= 10 STRONG AI RALLY RIVALS ================= */
-const RIVAL_ROSTER: Array<{ name: string; vehicleId: VehicleId; paint: string; accent: string }> = [
+const RIVAL_ROSTER = [
   { name: 'Rustam V8', vehicleId: 'trophy', paint: '#dc2626', accent: '#111827' },
   { name: 'Timur Dakar', vehicleId: 'buggy', paint: '#facc15', accent: '#0f172a' },
   { name: 'Farhod G63', vehicleId: 'gclass', paint: '#0f172a', accent: '#ef4444' },
@@ -1197,20 +1145,18 @@ const RIVAL_ROSTER: Array<{ name: string; vehicleId: VehicleId; paint: string; a
   { name: 'Nazar Taiga', vehicleId: 'niva', paint: '#15803d', accent: '#f8fafc' },
 ];
 
-export function createRivals(world: LevelWorld, level: number): RivalCar[] {
+export function createRivals(world, level) {
   const rand = mulberry32(level * 4099 + 1337);
-  const rivals: RivalCar[] = [];
+  const rivals = [];
   const levelBoost = 1 + (level - 1) * 0.055;
-
-  // Staggered 10-car championship grid across the wide 12.8m trail
   const laneSlots = [-4.1, -2.6, -1.1, 1.3, 2.8, 4.1, -3.5, -1.7, 1.8, 3.6];
+
   for (let i = 0; i < 10; i++) {
     const entry = RIVAL_ROSTER[i];
     const row = Math.floor(i / 2);
     const startX = 115 + row * 72 + (i % 2) * 32;
     const z = laneSlots[i];
     const g = world.sampleGround(startX);
-    // Skill tiers from strong pack (0.94) up to elite podium bosses (1.14)
     const skillTier = 0.94 + (i / 9) * 0.2;
 
     rivals.push({
@@ -1243,21 +1189,14 @@ export function createRivals(world: LevelWorld, level: number): RivalCar[] {
   return rivals;
 }
 
-export function stepRivals(
-  dt: number,
-  world: LevelWorld,
-  rivals: RivalCar[],
-  player: TruckState,
-  raceTime: number
-): void {
+export function stepRivals(dt, world, rivals, player, raceTime) {
   const maxLaneZ = 4.55;
 
   for (let i = 0; i < rivals.length; i++) {
     const r = rivals[i];
     const g = world.sampleGround(r.x);
-    const slopeSin = clamp(-g.nx, -0.65, 0.65); // positive uphill
+    const slopeSin = clamp(-g.nx, -0.65, 0.65);
 
-    // Smart AI Nitro Management (limited bursts with cooldown just like the player!)
     if (r.nitroCooldown > 0) {
       r.nitroCooldown = Math.max(0, r.nitroCooldown - dt);
     }
@@ -1274,20 +1213,17 @@ export function stepRivals(
         r.nitroActive = false;
         r.nitroCooldown = 5.2;
       }
+    } else if (wantAiNitro) {
+      r.nitroActive = true;
     } else {
-      if (wantAiNitro) {
-        r.nitroActive = true;
-      } else {
-        r.nitroFuel = Math.min(100, r.nitroFuel + 7.2 * dt);
-      }
+      r.nitroFuel = Math.min(100, r.nitroFuel + 7.2 * dt);
     }
 
-    // Competitive pace with natural rubber-banding so all 10 rivals stay fiercely challenging
     let rubberBand = 1.0;
     if (behindPlayer > 260) {
-      rubberBand = 1.16; // Trailing rivals push hard to catch back up
+      rubberBand = 1.16;
     } else if (behindPlayer < -420) {
-      rubberBand = 0.88; // Runaway leader stays catchable with skillful nitro & driving
+      rubberBand = 0.88;
     }
 
     const mudFactor = g.surface === 'mud' ? 0.64 : 1.0;
@@ -1301,20 +1237,20 @@ export function stepRivals(
     r.vx = lerp(r.vx, targetVx, clamp(dt * accelRate, 0, 1));
     r.x += r.vx * dt;
 
-    // Obstacle avoidance & tactical overtaking lane selection
     r.laneTimer -= dt;
     if (r.laneTimer <= 0) {
       r.laneTimer = 1.1 + ((r.id * 17 + Math.floor(raceTime * 3)) % 10) * 0.18;
-      // Pick a clear lane avoiding rocks ahead
       let bestLane = r.targetLaneZ;
       for (const rock of world.boulders) {
         const dx = rock.x - r.x;
         if (dx > 0 && dx < 320 && Math.abs(rock.zOffset - r.z) < 1.8) {
-          bestLane = rock.zOffset > 0 ? clamp(rock.zOffset - 2.6, -maxLaneZ, maxLaneZ) : clamp(rock.zOffset + 2.6, -maxLaneZ, maxLaneZ);
+          bestLane =
+            rock.zOffset > 0
+              ? clamp(rock.zOffset - 2.6, -maxLaneZ, maxLaneZ)
+              : clamp(rock.zOffset + 2.6, -maxLaneZ, maxLaneZ);
           break;
         }
       }
-      // Subtle racing line drift
       if (bestLane === r.targetLaneZ) {
         const wave = Math.sin(raceTime * 0.55 + r.id * 1.7) * 3.8;
         bestLane = clamp(wave, -maxLaneZ, maxLaneZ);
@@ -1322,7 +1258,6 @@ export function stepRivals(
       r.targetLaneZ = bestLane;
     }
 
-    // Avoid rival-to-rival overlap
     for (let j = 0; j < rivals.length; j++) {
       if (i === j) continue;
       const o = rivals[j];
@@ -1337,7 +1272,6 @@ export function stepRivals(
     r.vz = lerp(r.vz, r.steer * 5.2, clamp(dt * 8, 0, 1));
     r.z = clamp(r.z + r.vz * dt, -maxLaneZ, maxLaneZ);
 
-    // Terrain ground hugging + pitch/yaw/roll
     const gNow = world.sampleGround(r.x);
     const targetY = gNow.y - 48;
     r.y = lerp(r.y, targetY, clamp(dt * 18, 0, 1));
@@ -1347,7 +1281,6 @@ export function stepRivals(
     r.roll = lerp(r.roll, -r.steer * 0.12, clamp(dt * 8, 0, 1));
     r.wheelAngle += (r.vx / 22) * dt;
 
-    // Realistic soft door-to-door bump physics between player & rival
     const dxP = player.x - r.x;
     const dzP = player.z - r.z;
     if (Math.abs(dxP) < 92 && Math.abs(dzP) < 2.15 && !player.crashed) {
@@ -1358,7 +1291,6 @@ export function stepRivals(
       player.vz += zPush * 1.8;
       r.vz -= zPush * 1.8;
       if (dxP < 0 && player.vx > r.vx) {
-        // Rear-end bump slows player slightly and nudges rival forward
         const transfer = (player.vx - r.vx) * 0.28;
         player.vx -= transfer;
         r.vx += transfer * 0.65;
