@@ -1,0 +1,6 @@
+{
+  "name": "Steppe Ridge 4x4",
+  "description": "Single-file HTML5 off-road hill-climb racing game with custom 2D wheel suspension physics, procedural mountain and steppe terrain, infinite scaling levels, upgrades garage, and Web Audio sound synthesis.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
