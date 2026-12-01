@@ -424,35 +424,39 @@ button:disabled {
   left: 0;
   right: 0;
   bottom: 0;
-  padding: 12px 16px 14px;
+  padding: 10px 14px 12px;
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 12px;
+  gap: 8px;
   pointer-events: none;
 }
 
-/* Interactive Steering Wheel (Bottom-Left) */
+/* Steering Controls (Bottom-Left) */
 .steering-cluster {
   display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 6px;
+  align-items: flex-end;
   pointer-events: auto;
 }
 
+.steer-mode-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
 .steer-wheel-btn {
-  width: 118px;
-  height: 118px;
+  width: 102px;
+  height: 102px;
   border-radius: 50%;
-  background: rgba(15, 23, 36, 0.72);
-  border: 1px solid rgba(148, 163, 184, 0.28);
+  background: rgba(15, 23, 36, 0.42);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   display: flex;
   align-items: center;
   justify-content: center;
   cursor: grab;
   touch-action: none;
-  box-shadow: 0 12px 26px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.32);
 }
 
 .steer-wheel-btn:active {
@@ -460,57 +464,118 @@ button:disabled {
 }
 
 #steer-svg {
-  width: 108px;
-  height: 108px;
+  width: 94px;
+  height: 94px;
   transition: transform 0.04s linear;
   pointer-events: none;
 }
 
-.steer-hint {
+/* Arrow Steering Buttons (Mode 2) */
+.steer-arrows-wrap {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.steer-arrow-btn {
+  width: 58px;
+  height: 58px;
+  border-radius: 14px;
+  background: rgba(15, 23, 36, 0.56);
+  border: 2px solid rgba(226, 232, 240, 0.42);
+  color: #f8fafc;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  touch-action: none;
+  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.35);
+  transition: transform 0.06s, background 0.1s, border-color 0.1s;
+}
+
+.steer-arrow-btn.pressed {
+  transform: scale(0.92);
+  background: rgba(245, 158, 11, 0.78);
+  border-color: #fde68a;
+  color: #0b111c;
+}
+
+/* Phone Tilt Steering Indicator (Mode 3) */
+.steer-tilt-wrap {
+  display: flex;
+  align-items: center;
+}
+
+.tilt-pill {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border-radius: 999px;
+  background: rgba(15, 23, 36, 0.55);
+  border: 1.5px solid rgba(56, 189, 248, 0.48);
+  color: #e0f2fe;
+  box-shadow: 0 6px 14px rgba(0, 0, 0, 0.3);
+}
+
+.tilt-meter-track {
+  position: relative;
+  width: 48px;
+  height: 6px;
+  border-radius: 4px;
+  background: rgba(255, 255, 255, 0.18);
+}
+
+.tilt-meter-dot {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: #38bdf8;
+  transform: translate(-50%, -50%);
+  box-shadow: 0 0 6px rgba(56, 189, 248, 0.8);
+}
+
+.tilt-label {
   font-size: 10px;
   font-weight: 800;
   letter-spacing: 0.08em;
-  text-transform: uppercase;
-  color: #cbd5e1;
-  background: rgba(15, 23, 36, 0.82);
-  padding: 3px 9px;
-  border-radius: 7px;
-  border: 1px solid rgba(148, 163, 184, 0.2);
 }
 
-/* Center Camera Switcher + Speedometer */
+/* Center Camera Switcher + Compact Transparent Circular Speedometer */
 .hud-bottom-center {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 8px;
+  gap: 6px;
   pointer-events: none;
 }
 
 .camera-bar {
   display: flex;
   align-items: center;
-  gap: 4px;
-  padding: 4px;
-  background: rgba(15, 23, 36, 0.86);
+  gap: 3px;
+  padding: 3px;
+  background: rgba(15, 23, 36, 0.62);
   border: 1px solid rgba(148, 163, 184, 0.24);
-  border-radius: 10px;
+  border-radius: 9px;
   pointer-events: auto;
 }
 
 .cam-btn {
-  padding: 5px 9px;
-  border-radius: 7px;
-  font-size: 10px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  font-size: 9px;
   font-weight: 800;
   letter-spacing: 0.05em;
   text-transform: uppercase;
-  color: #cbd5e1;
+  color: #e2e8f0;
   transition: background 0.15s, color 0.15s;
 }
 
 .cam-btn:hover {
-  background: rgba(255, 255, 255, 0.08);
+  background: rgba(255, 255, 255, 0.1);
   color: #ffffff;
 }
 
@@ -520,107 +585,69 @@ button:disabled {
 }
 
 .cam-angle-tag {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 800;
-  color: #94a3b8;
-  padding: 0 6px;
+  color: #cbd5e1;
+  padding: 0 5px;
 }
 
-/* Speedometer / RPM Cluster */
-.speedo-card {
+/* Small Transparent Circular Speedometer ("як гирдак беранг") */
+.speedo-circle {
+  position: relative;
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
+  background: transparent;
   display: flex;
   align-items: center;
-  gap: 12px;
-  padding: 8px 14px;
-  background: rgba(15, 23, 36, 0.88);
-  border: 1px solid rgba(148, 163, 184, 0.25);
-  border-radius: 13px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
-}
-
-.speedo-dial {
-  position: relative;
-  width: 82px;
-  height: 50px;
-  display: flex;
-  align-items: flex-end;
   justify-content: center;
+  pointer-events: none;
 }
 
-.speedo-readout {
+.speedo-ring-svg {
   position: absolute;
-  bottom: 0;
-  text-align: center;
-  line-height: 1;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 1px 3px rgba(0, 0, 0, 0.65));
 }
 
-.speedo-num {
-  font-size: 20px;
+.speedo-circle-inner {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.speedo-circle-num {
+  font-size: 18px;
   font-weight: 900;
   color: #ffffff;
 }
 
-.speedo-unit {
-  font-size: 9px;
+.speedo-circle-unit {
+  margin-top: 2px;
+  font-size: 7px;
   font-weight: 800;
-  color: #94a3b8;
   letter-spacing: 0.08em;
+  color: rgba(255, 255, 255, 0.85);
 }
 
-.rpm-cluster {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.rpm-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  font-size: 9px;
-  font-weight: 800;
-  color: #94a3b8;
-  text-transform: uppercase;
-  letter-spacing: 0.07em;
-}
-
-.rpm-bars {
-  display: flex;
-  align-items: flex-end;
-  gap: 3px;
-  height: 22px;
-}
-
-.rpm-bar {
-  width: 6px;
-  border-radius: 2px;
-  background: #1e293b;
-  transition: background-color 0.06s;
-}
-
-.rpm-bar.on-green {
-  background: #10b981;
-}
-
-.rpm-bar.on-amber {
-  background: #f59e0b;
-}
-
-.rpm-bar.on-red {
-  background: #ef4444;
-}
-
-.rpm-bar.on-nitro {
-  background: #38bdf8;
-}
-
-/* Pedals Cluster (Bottom-Right) */
+/* Pedals Cluster (Bottom-Right): Brake beside Gas, Nitro directly ABOVE Gas */
 .pedals-cluster {
   display: flex;
   align-items: flex-end;
-  gap: 10px;
+  gap: 8px;
   pointer-events: auto;
+}
+
+.gas-column {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 7px;
 }
 
 .pedal-btn {
@@ -628,26 +655,29 @@ button:disabled {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  border-radius: 14px;
+  gap: 2px;
+  border-radius: 13px;
   font-weight: 900;
-  letter-spacing: 0.07em;
+  letter-spacing: 0.06em;
   text-transform: uppercase;
   border: 2px solid;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.42);
   touch-action: none;
   transition: transform 0.06s, filter 0.1s, opacity 0.15s;
 }
 
 .pedal-btn.pressed {
-  transform: scale(0.94) translateY(2px);
+  transform: scale(0.93) translateY(2px);
   filter: brightness(1.18);
 }
 
 .pedal-nitro {
-  width: 72px;
-  height: 78px;
-  background: linear-gradient(180deg, #0284c7, #0c4a6e);
+  width: 74px;
+  height: 46px;
+  flex-direction: row;
+  gap: 4px;
+  border-radius: 11px;
+  background: linear-gradient(180deg, rgba(2, 132, 199, 0.88), rgba(12, 74, 110, 0.92));
   border-color: #38bdf8;
   color: #e0f2fe;
 }
@@ -655,38 +685,38 @@ button:disabled {
 .pedal-nitro.active {
   background: linear-gradient(180deg, #38bdf8, #0284c7);
   border-color: #bae6fd;
-  box-shadow: 0 0 24px rgba(56, 189, 248, 0.7);
+  box-shadow: 0 0 22px rgba(56, 189, 248, 0.72);
 }
 
 .pedal-nitro.locked {
-  background: rgba(30, 41, 59, 0.88);
+  background: rgba(30, 41, 59, 0.74);
   border-color: rgba(148, 163, 184, 0.35);
   color: #94a3b8;
-  opacity: 0.78;
+  opacity: 0.76;
 }
 
 .pedal-brake {
-  width: 78px;
-  height: 86px;
-  background: linear-gradient(180deg, #dc2626, #7f1d1d);
+  width: 68px;
+  height: 68px;
+  background: linear-gradient(180deg, rgba(220, 38, 38, 0.86), rgba(127, 29, 29, 0.92));
   border-color: #f87171;
   color: #fef2f2;
 }
 
 .pedal-gas {
-  width: 86px;
-  height: 102px;
-  background: linear-gradient(180deg, #16a34a, #14532d);
+  width: 74px;
+  height: 82px;
+  background: linear-gradient(180deg, rgba(22, 163, 74, 0.86), rgba(20, 83, 45, 0.92));
   border-color: #4ade80;
   color: #f0fdf4;
 }
 
 .pedal-title {
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .pedal-key {
-  font-size: 9px;
+  font-size: 8px;
   opacity: 0.85;
   font-weight: 700;
 }
@@ -699,7 +729,7 @@ button:disabled {
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: 14px;
   background: rgba(7, 12, 20, 0.72);
 }
 
@@ -711,7 +741,7 @@ button:disabled {
   background: #101927;
   border: 1px solid rgba(148, 163, 184, 0.28);
   border-radius: 18px;
-  padding: 22px;
+  padding: 20px;
   box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65);
 }
 
@@ -732,7 +762,7 @@ button:disabled {
 }
 
 .modal-title {
-  font-size: 28px;
+  font-size: 26px;
   font-weight: 900;
   letter-spacing: -0.02em;
   color: #ffffff;
@@ -744,6 +774,85 @@ button:disabled {
   font-size: 13px;
   color: #94a3b8;
   line-height: 1.45;
+}
+
+/* Settings Steering Selector */
+.settings-section-label {
+  margin-top: 16px;
+  margin-bottom: 8px;
+  font-size: 10px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: #94a3b8;
+}
+
+.steer-options-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 9px;
+}
+
+.steer-option-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 6px;
+  padding: 13px 8px;
+  border-radius: 12px;
+  background: #162234;
+  border: 2px solid rgba(148, 163, 184, 0.24);
+  color: #cbd5e1;
+  transition: border-color 0.15s, background 0.15s, color 0.15s;
+}
+
+.steer-option-card:hover {
+  border-color: rgba(251, 191, 36, 0.5);
+}
+
+.steer-option-card.active {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: #f59e0b;
+  color: #ffffff;
+}
+
+.steer-opt-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 11px;
+  background: rgba(15, 23, 36, 0.75);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fbbf24;
+}
+
+.steer-option-card.active .steer-opt-icon {
+  background: #f59e0b;
+  color: #0b111c;
+}
+
+.steer-opt-title {
+  font-size: 13px;
+  font-weight: 900;
+  color: #ffffff;
+}
+
+.steer-opt-sub {
+  font-size: 10px;
+  color: #94a3b8;
+}
+
+.tilt-status-note {
+  margin-top: 12px;
+  padding: 9px 12px;
+  border-radius: 10px;
+  background: rgba(14, 165, 233, 0.12);
+  border: 1px solid rgba(56, 189, 248, 0.35);
+  font-size: 11px;
+  color: #bae6fd;
+  line-height: 1.4;
 }
 
 /* 2-Mode Selector Grid */
@@ -874,13 +983,13 @@ button:disabled {
   display: flex;
   flex-wrap: wrap;
   gap: 10px;
-  margin-top: 18px;
+  margin-top: 16px;
 }
 
 .btn {
   flex: 1;
-  min-width: 130px;
-  padding: 12px 16px;
+  min-width: 120px;
+  padding: 11px 14px;
   border-radius: 11px;
   font-size: 13px;
   font-weight: 900;
@@ -925,7 +1034,7 @@ button:disabled {
 .btn-small {
   flex: 0 0 auto;
   min-width: 0;
-  padding: 7px 12px;
+  padding: 8px 12px;
   font-size: 11px;
 }
 
@@ -1224,83 +1333,174 @@ button:disabled {
   color: #cbd5e1;
 }
 
-/* ================= RESPONSIVE MOBILE LAYOUT ================= */
-@media (max-width: 700px) {
+/* ================= RESPONSIVE COMPACT MOBILE LAYOUT ================= */
+@media (max-width: 760px), (max-height: 500px) {
   .hud-top {
-    padding: 8px 9px;
+    padding: 6px 8px;
+    gap: 5px;
   }
 
   .hud-top-left {
-    min-width: 122px;
-    max-width: 150px;
+    min-width: 102px;
+    max-width: 126px;
+    gap: 4px;
+  }
+
+  .hud-gauge-card {
+    padding: 4px 7px;
+    border-radius: 9px;
+  }
+
+  .gauge-row {
+    margin-bottom: 2px;
+  }
+
+  .gauge-label,
+  .gauge-value {
+    font-size: 8.5px;
+  }
+
+  .gauge-track {
+    height: 6px;
+  }
+
+  .hud-coins-card {
+    padding: 3px 8px;
+    gap: 5px;
+    border-radius: 9px;
+  }
+
+  .coin-badge {
+    width: 15px;
+    height: 15px;
+    font-size: 9px;
+  }
+
+  .coin-total {
+    font-size: 11px;
   }
 
   .hud-top-center {
-    padding: 6px 9px;
+    padding: 5px 8px;
+    border-radius: 9px;
   }
 
-  .stage-name {
-    font-size: 10px;
+  .stage-header {
+    margin-bottom: 4px;
+  }
+
+  .stage-name,
+  .stage-dist {
+    font-size: 9px;
+  }
+
+  .rank-badge {
+    padding: 1px 5px;
+    font-size: 9px;
+  }
+
+  .progress-track {
+    height: 7px;
+  }
+
+  .hud-top-right {
+    gap: 4px;
+  }
+
+  .icon-btn {
+    width: 32px;
+    height: 32px;
+    border-radius: 8px;
   }
 
   .hud-bottom {
-    padding: 8px 10px 10px;
+    padding: 6px 8px 8px;
+    gap: 6px;
   }
 
   .steer-wheel-btn {
-    width: 96px;
-    height: 96px;
+    width: 78px;
+    height: 78px;
   }
 
   #steer-svg {
-    width: 88px;
-    height: 88px;
+    width: 72px;
+    height: 72px;
   }
 
-  .steer-hint {
-    display: none;
-  }
-
-  .speedo-card {
-    padding: 6px 9px;
-    gap: 8px;
-  }
-
-  .rpm-cluster {
-    display: none;
+  .steer-arrow-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 11px;
   }
 
   .camera-bar {
     gap: 2px;
-    padding: 3px;
+    padding: 2px;
   }
 
   .cam-btn {
-    padding: 4px 6px;
-    font-size: 9px;
+    padding: 3px 6px;
+    font-size: 8px;
   }
 
   .cam-angle-tag {
     display: none;
   }
 
+  .speedo-circle {
+    width: 52px;
+    height: 52px;
+  }
+
+  .speedo-circle-num {
+    font-size: 15px;
+  }
+
+  .speedo-circle-unit {
+    font-size: 6px;
+  }
+
+  .pedals-cluster {
+    gap: 6px;
+  }
+
+  .gas-column {
+    gap: 5px;
+  }
+
   .pedal-nitro {
     width: 58px;
-    height: 66px;
+    height: 36px;
+    border-radius: 9px;
   }
 
   .pedal-brake {
-    width: 64px;
-    height: 74px;
+    width: 54px;
+    height: 54px;
+    border-radius: 11px;
   }
 
   .pedal-gas {
-    width: 70px;
-    height: 88px;
+    width: 58px;
+    height: 64px;
+    border-radius: 11px;
   }
 
   .pedal-title {
-    font-size: 10px;
+    font-size: 9.5px;
+  }
+
+  .pedal-key {
+    display: none;
+  }
+
+  .modal-card {
+    padding: 15px;
+  }
+
+  .modal-title {
+    font-size: 21px;
   }
 
   .mode-grid,
@@ -1309,12 +1509,5 @@ button:disabled {
   .controls-grid {
     grid-template-columns: 1fr;
   }
-
-  .modal-card {
-    padding: 16px;
-  }
-
-  .modal-title {
-    font-size: 22px;
-  }
 }
+

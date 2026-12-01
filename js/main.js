@@ -22,8 +22,9 @@ const el = (id) => document.getElementById(id);
 
 // Core persistent save & game state
 let save = loadSave();
-let phase = 'TITLE'; // 'TITLE' | 'PLAYING' | 'PAUSED' | 'GAMEOVER' | 'LEVEL_COMPLETE' | 'GARAGE'
+let phase = 'TITLE'; // 'TITLE' | 'PLAYING' | 'PAUSED' | 'SETTINGS' | 'GAMEOVER' | 'LEVEL_COMPLETE' | 'GARAGE'
 let garageReturnPhase = 'TITLE';
+let settingsReturnPhase = 'TITLE';
 let garageTab = 'VEHICLES';
 let gameMode = 'OFFROAD'; // 'OFFROAD' | 'RACE'
 
@@ -49,8 +50,13 @@ const input = {
   nitro: false,
   steerLeft: false,
   steerRight: false,
+  arrowLeft: false,
+  arrowRight: false,
   wheelSteer: 0,
   wheelDragging: false,
+  tiltSteer: 0,
+  tiltRawAngle: 0,
+  tiltZeroOffset: 0,
   orbitLeft: false,
   orbitRight: false,
 };
@@ -73,17 +79,26 @@ const hudDistLabel = el('hud-dist-label');
 const hudProgressFill = el('hud-progress-fill');
 const hudRivalDots = el('hud-rival-dots');
 const hudSpeed = el('hud-speed');
-const hudVehicleShort = el('hud-vehicle-short');
-const speedoArc = el('speedo-arc');
-const rpmBarsContainer = el('rpm-bars');
+const speedoRingArc = el('speedo-ring-arc');
 const camAngleLabel = el('cam-angle-label');
+
+// Steering controls (3 switchable modes)
+const steerModeWheelEl = el('steer-mode-wheel');
+const steerModeArrowsEl = el('steer-mode-arrows');
+const steerModeTiltEl = el('steer-mode-tilt');
 const steerWheelBtn = el('steer-wheel');
 const steerSvg = el('steer-svg');
+const btnSteerLeft = el('btn-steer-left');
+const btnSteerRight = el('btn-steer-right');
+const btnTiltCalibrate = el('btn-tilt-calibrate');
+const tiltMeterDot = el('tilt-meter-dot');
+const tiltStatusNote = el('tilt-status-note');
 
 const btnNitro = el('btn-nitro');
 const btnNitroLabel = el('btn-nitro-label');
 const btnBrake = el('btn-brake');
 const btnGas = el('btn-gas');
+const btnSettingsHud = el('btn-settings-hud');
 const btnMute = el('btn-mute');
 const iconVolOn = el('icon-vol-on');
 const iconVolOff = el('icon-vol-off');
@@ -92,19 +107,10 @@ const btnPause = el('btn-pause');
 // Overlays
 const overlayTitle = el('overlay-title');
 const overlayPause = el('overlay-pause');
+const overlaySettings = el('overlay-settings');
 const overlayGameOver = el('overlay-gameover');
 const overlayComplete = el('overlay-complete');
 const overlayGarage = el('overlay-garage');
-
-// Build 10 RPM indicator bars once
-const rpmBarEls = [];
-for (let i = 0; i < 10; i++) {
-  const bar = document.createElement('div');
-  bar.className = 'rpm-bar';
-  bar.style.height = `${8 + i * 1.5}px`;
-  rpmBarsContainer.appendChild(bar);
-  rpmBarEls.push(bar);
-}
 
 // Initialize 3D Engine & Web Audio Synthesizer
 const scene3d = new Scene3D(canvasMount);
@@ -151,7 +157,6 @@ function loadStage(levelNum, modeOverride = gameMode) {
   trackStampDistRear = 0;
   trackStampDistFront = 0;
 
-  hudVehicleShort.textContent = spec.name.split(' ')[0].toUpperCase();
   rebuildRivalProgressDots();
   syncHud(true);
   updateTitleUI();
@@ -218,6 +223,7 @@ function setPhase(nextPhase) {
   hudEl.classList.toggle('hidden', phase !== 'PLAYING');
   overlayTitle.classList.toggle('hidden', phase !== 'TITLE');
   overlayPause.classList.toggle('hidden', phase !== 'PAUSED');
+  overlaySettings.classList.toggle('hidden', phase !== 'SETTINGS');
   overlayGameOver.classList.toggle('hidden', phase !== 'GAMEOVER');
   overlayComplete.classList.toggle('hidden', phase !== 'LEVEL_COMPLETE');
   overlayGarage.classList.toggle('hidden', phase !== 'GARAGE');
@@ -230,6 +236,8 @@ function setPhase(nextPhase) {
     updateTitleUI();
   } else if (phase === 'GARAGE') {
     renderGarage();
+  } else if (phase === 'SETTINGS') {
+    applySteerModeUI();
   }
 }
 
@@ -239,11 +247,15 @@ function resetHeldControls() {
   input.nitro = false;
   input.steerLeft = false;
   input.steerRight = false;
+  input.arrowLeft = false;
+  input.arrowRight = false;
   input.wheelSteer = 0;
   input.wheelDragging = false;
   btnGas.classList.remove('pressed');
   btnBrake.classList.remove('pressed');
   btnNitro.classList.remove('pressed');
+  btnSteerLeft.classList.remove('pressed');
+  btnSteerRight.classList.remove('pressed');
 }
 
 function startRun(levelNum = getActiveLevelNumber(), mode = gameMode) {
@@ -259,6 +271,11 @@ function startRun(levelNum = getActiveLevelNumber(), mode = gameMode) {
 function openGarage(returnTo) {
   garageReturnPhase = returnTo;
   setPhase('GARAGE');
+}
+
+function openSettings(returnTo) {
+  settingsReturnPhase = returnTo;
+  setPhase('SETTINGS');
 }
 
 /* ================= TITLE SCREEN UI ================= */
@@ -373,7 +390,6 @@ function renderGarage() {
         save.selectedVehicle = veh.id;
         persistSave(save);
         scene3d.setPlayerVehicle(veh, save.upgrades);
-        hudVehicleShort.textContent = veh.name.split(' ')[0].toUpperCase();
         renderGarage();
         updateTitleUI();
       });
@@ -390,7 +406,6 @@ function renderGarage() {
         save.selectedVehicle = veh.id;
         persistSave(save);
         scene3d.setPlayerVehicle(veh, save.upgrades);
-        hudVehicleShort.textContent = veh.name.split(' ')[0].toUpperCase();
         pushToast(`UNLOCKED ${veh.name.toUpperCase()}!`, '#38bdf8');
         renderGarage();
         updateTitleUI();
@@ -542,31 +557,22 @@ function syncHud(force = false) {
     hudStageLabel.textContent = `LVL ${world.level} · ${world.biome.name.toUpperCase()}`;
   }
 
-  // Speedometer & RPM Bars
+  // Compact Transparent Circular Speedometer
   hudSpeed.textContent = String(truck.speedKmh);
   const speedFrac = clamp(truck.speedKmh / 145, 0, 1);
-  speedoArc.setAttribute('stroke-dashoffset', (104 * (1 - speedFrac)).toFixed(1));
-  speedoArc.setAttribute('stroke', truck.nitroActive ? '#38bdf8' : speedFrac > 0.78 ? '#ef4444' : '#f59e0b');
+  speedoRingArc.setAttribute('stroke-dashoffset', (182.2 * (1 - speedFrac)).toFixed(1));
+  speedoRingArc.setAttribute(
+    'stroke',
+    truck.nitroActive ? 'rgba(56, 189, 248, 0.95)' : speedFrac > 0.78 ? 'rgba(248, 113, 113, 0.95)' : 'rgba(255, 255, 255, 0.9)'
+  );
 
-  const litBars = Math.round(clamp(truck.rpm, 0, 1) * rpmBarEls.length);
-  for (let i = 0; i < rpmBarEls.length; i++) {
-    const bar = rpmBarEls[i];
-    if (i < litBars) {
-      bar.className = truck.nitroActive
-        ? 'rpm-bar on-nitro'
-        : i >= 8
-          ? 'rpm-bar on-red'
-          : i >= 5
-            ? 'rpm-bar on-amber'
-            : 'rpm-bar on-green';
-    } else {
-      bar.className = 'rpm-bar';
-    }
-  }
-
-  // Steering Wheel Visual Rotation & 360° Camera Yaw
+  // Steering visual feedback (Wheel / Tilt meter) & 360° Camera Yaw
   const wheelDeg = truck.steer * 120;
   steerSvg.style.transform = `rotate(${wheelDeg.toFixed(1)}deg)`;
+  if (tiltMeterDot) {
+    const pct = 50 + clamp(truck.steer, -1, 1) * 44;
+    tiltMeterDot.style.left = `${pct.toFixed(1)}%`;
+  }
   camAngleLabel.textContent = `${scene3d.getYawDegrees()}°`;
 }
 
@@ -683,9 +689,18 @@ function stepSimulation(dt) {
 
   raceTime += dt;
 
-  // Combine keyboard steering + interactive on-screen steering wheel
+  // Combine keyboard steering + selected on-screen steering mode (Wheel / Arrows / Phone Tilt)
   const keySteer = (input.steerRight ? 1 : 0) - (input.steerLeft ? 1 : 0);
-  const steerCmd = input.wheelDragging ? input.wheelSteer : keySteer !== 0 ? keySteer : input.wheelSteer;
+  let steerCmd = keySteer;
+  if (keySteer === 0) {
+    if (save.steerMode === 'arrows') {
+      steerCmd = (input.arrowRight ? 1 : 0) - (input.arrowLeft ? 1 : 0);
+    } else if (save.steerMode === 'tilt') {
+      steerCmd = input.tiltSteer;
+    } else {
+      steerCmd = input.wheelSteer;
+    }
+  }
 
   const res = stepPhysics(
     dt,
@@ -1012,6 +1027,111 @@ bindHoldPedal(btnBrake, (down) => {
 bindHoldPedal(btnNitro, (down) => {
   input.nitro = down;
 });
+bindHoldPedal(btnSteerLeft, (down) => {
+  input.arrowLeft = down;
+});
+bindHoldPedal(btnSteerRight, (down) => {
+  input.arrowRight = down;
+});
+
+/* ================= 3 STEERING MODES (WHEEL / ARROWS / PHONE TILT) ================= */
+function applySteerModeUI() {
+  const mode = save.steerMode || 'wheel';
+  steerModeWheelEl.classList.toggle('hidden', mode !== 'wheel');
+  steerModeArrowsEl.classList.toggle('hidden', mode !== 'arrows');
+  steerModeTiltEl.classList.toggle('hidden', mode !== 'tilt');
+  document.querySelectorAll('.steer-option-card').forEach((card) => {
+    card.classList.toggle('active', card.dataset.steer === mode);
+  });
+  if (tiltStatusNote) {
+    tiltStatusNote.classList.toggle('hidden', mode !== 'tilt');
+  }
+}
+
+let tiltListenerAttached = false;
+function handleDeviceOrientation(e) {
+  if (save.steerMode !== 'tilt') return;
+  const screenAngle =
+    typeof window.screen?.orientation?.angle === 'number'
+      ? window.screen.orientation.angle
+      : typeof window.orientation === 'number'
+        ? window.orientation
+        : 0;
+
+  let rawDeg = 0;
+  if (screenAngle === 90) {
+    rawDeg = Number(e.beta) || 0;
+  } else if (screenAngle === -90 || screenAngle === 270) {
+    rawDeg = -(Number(e.beta) || 0);
+  } else {
+    rawDeg = Number(e.gamma) || 0;
+  }
+
+  input.tiltRawAngle = rawDeg;
+  const adjusted = rawDeg - input.tiltZeroOffset;
+  // Subtle deadzone of 3 deg for steady straight-line driving, full steer at ~26 deg tilt
+  const dead = 3.0;
+  const effective = Math.abs(adjusted) <= dead ? 0 : Math.sign(adjusted) * (Math.abs(adjusted) - dead);
+  const target = clamp(effective / 24, -1, 1);
+  input.tiltSteer = input.tiltSteer + (target - input.tiltSteer) * 0.35;
+}
+
+async function enablePhoneTiltSensor() {
+  if (typeof window.DeviceOrientationEvent === 'undefined') {
+    if (tiltStatusNote) {
+      tiltStatusNote.textContent = 'Phone tilt sensor is not available on this device — arrow keys still work.';
+    }
+    return;
+  }
+  if (typeof window.DeviceOrientationEvent.requestPermission === 'function') {
+    try {
+      const perm = await window.DeviceOrientationEvent.requestPermission();
+      if (perm !== 'granted') {
+        if (tiltStatusNote) {
+          tiltStatusNote.textContent = 'Motion sensor permission denied. Allow motion access or choose Wheel / Arrows.';
+        }
+        return;
+      }
+    } catch {
+      // Ignore permission rejection
+    }
+  }
+  if (!tiltListenerAttached) {
+    window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+    tiltListenerAttached = true;
+  }
+  input.tiltZeroOffset = input.tiltRawAngle;
+  if (tiltStatusNote) {
+    tiltStatusNote.textContent = 'Phone Tilt active! Tilt your phone left/right to steer. Tap TILT to re-center.';
+  }
+}
+
+function selectSteerMode(mode) {
+  save.steerMode = mode;
+  persistSave(save);
+  input.wheelSteer = 0;
+  input.arrowLeft = false;
+  input.arrowRight = false;
+  input.tiltSteer = 0;
+  applySteerModeUI();
+  if (mode === 'tilt') {
+    enablePhoneTiltSensor();
+  }
+}
+
+document.querySelectorAll('.steer-option-card').forEach((card) => {
+  card.addEventListener('click', () => {
+    audio.init();
+    selectSteerMode(card.dataset.steer);
+  });
+});
+
+btnTiltCalibrate.addEventListener('click', (e) => {
+  e.stopPropagation();
+  input.tiltZeroOffset = input.tiltRawAngle;
+  input.tiltSteer = 0;
+  pushToast('TILT CENTERED', '#38bdf8');
+});
 
 // Interactive On-Screen Steering Wheel Pointer Drag
 let steerPointerId = null;
@@ -1057,7 +1177,13 @@ document.querySelectorAll('.cam-btn').forEach((btn) => {
   });
 });
 
-// Top-Right Audio & Pause
+// Top-Right Settings, Audio & Pause
+btnSettingsHud.addEventListener('click', () => {
+  if (phase === 'PLAYING') {
+    openSettings('PLAYING');
+  }
+});
+
 btnMute.addEventListener('click', () => {
   audio.init();
   save.muted = !save.muted;
@@ -1093,13 +1219,24 @@ el('btn-title-garage').addEventListener('click', () => {
   openGarage('TITLE');
 });
 
+el('btn-title-settings').addEventListener('click', () => {
+  audio.init();
+  openSettings('TITLE');
+});
+
 // Pause Overlay Buttons
 el('btn-resume').addEventListener('click', () => setPhase('PLAYING'));
 el('btn-pause-restart').addEventListener('click', () => startRun(getActiveLevelNumber(), gameMode));
+el('btn-pause-settings').addEventListener('click', () => openSettings('PAUSED'));
 el('btn-pause-garage').addEventListener('click', () => openGarage('PAUSED'));
 el('btn-pause-title').addEventListener('click', () => {
   loadStage(getActiveLevelNumber(), gameMode);
   setPhase('TITLE');
+});
+
+// Settings Overlay Done Button
+el('btn-settings-done').addEventListener('click', () => {
+  setPhase(settingsReturnPhase);
 });
 
 // Game Over Overlay Buttons
@@ -1140,6 +1277,11 @@ window.addEventListener('resize', () => {
 });
 
 // Boot World & Start Loop
+applySteerModeUI();
+if (save.steerMode === 'tilt' && typeof window.DeviceOrientationEvent !== 'undefined' && typeof window.DeviceOrientationEvent.requestPermission !== 'function') {
+  window.addEventListener('deviceorientation', handleDeviceOrientation, true);
+  tiltListenerAttached = true;
+}
 loadStage(save.currentLevel, 'OFFROAD');
 setPhase('TITLE');
 requestAnimationFrame(animate);

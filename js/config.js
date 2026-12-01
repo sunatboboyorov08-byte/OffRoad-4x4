@@ -277,6 +277,7 @@ export function defaultSave() {
     raceLevel: 1,
     bestRaceLevel: 1,
     muted: false,
+    steerMode: 'wheel', // 'wheel' | 'arrows' | 'tilt'
     selectedVehicle: 'cruiser',
     unlockedVehicles: ['cruiser', 'niva'],
     upgrades: { engine: 1, suspension: 1, tires: 1, fuel: 1 },
@@ -297,6 +298,11 @@ export function loadSave() {
       typeof parsed.selectedVehicle === 'string' && unlockedSet.has(parsed.selectedVehicle)
         ? parsed.selectedVehicle
         : 'cruiser';
+    const validSteerModes = new Set(['wheel', 'arrows', 'tilt']);
+    const steerMode =
+      typeof parsed.steerMode === 'string' && validSteerModes.has(parsed.steerMode)
+        ? parsed.steerMode
+        : 'wheel';
 
     return {
       coins: Math.max(0, Math.floor(Number(parsed.coins) || 0)),
@@ -305,6 +311,7 @@ export function loadSave() {
       raceLevel: Math.max(1, Math.floor(Number(parsed.raceLevel) || 1)),
       bestRaceLevel: Math.max(1, Math.floor(Number(parsed.bestRaceLevel) || 1)),
       muted: Boolean(parsed.muted),
+      steerMode,
       selectedVehicle: sel,
       unlockedVehicles: Array.from(unlockedSet),
       upgrades: {

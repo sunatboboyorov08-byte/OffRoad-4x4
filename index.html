@@ -94,22 +94,28 @@
             </div>
           </div>
 
-          <!-- Top-Right: Mute & Pause -->
+          <!-- Top-Right: Settings, Mute & Pause -->
           <div class="hud-top-right">
+            <button id="btn-settings-hud" class="icon-btn" title="Settings / Настройка" aria-label="Settings">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="3"/>
+                <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+              </svg>
+            </button>
             <button id="btn-mute" class="icon-btn" title="Toggle Sound" aria-label="Toggle Sound">
-              <svg id="icon-vol-on" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <svg id="icon-vol-on" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <path d="M15.54 8.46a5 5 0 0 1 0 7.07"/>
                 <path d="M19.07 4.93a10 10 0 0 1 0 14.14"/>
               </svg>
-              <svg id="icon-vol-off" class="hidden" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <svg id="icon-vol-off" class="hidden" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="#f87171" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
                 <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/>
                 <line x1="23" y1="9" x2="17" y2="15"/>
                 <line x1="17" y1="9" x2="23" y2="15"/>
               </svg>
             </button>
             <button id="btn-pause" class="icon-btn" title="Pause (Esc)" aria-label="Pause">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+              <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
                 <rect x="6" y="4" width="4" height="16" rx="1"/>
                 <rect x="14" y="4" width="4" height="16" rx="1"/>
               </svg>
@@ -117,83 +123,112 @@
           </div>
         </div>
 
-        <!-- Bottom Row: Steering Wheel + Camera/Speedo + Pedals -->
+        <!-- Bottom Row: Steering Controls + Transparent Circular Speedometer + Pedals -->
         <div class="hud-bottom">
-          <!-- Interactive Steering Wheel (Bottom-Left) -->
+          <!-- Bottom-Left: 3 Switchable Steering Controls (Wheel / Arrows / Phone Tilt) -->
           <div class="steering-cluster">
-            <div id="steer-wheel" class="steer-wheel-btn" role="slider" aria-label="Steering Wheel">
-              <svg id="steer-svg" viewBox="0 0 120 120">
-                <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="14" />
-                <circle cx="60" cy="60" r="50" fill="none" stroke="#475569" stroke-width="2" />
-                <!-- Top Red Center Alignment Band -->
-                <path d="M 52 10.5 A 50 50 0 0 1 68 10.5" fill="none" stroke="#ef4444" stroke-width="11" stroke-linecap="butt" />
-                <!-- Metallic Spokes -->
-                <path d="M 16 60 L 45 60 M 75 60 L 104 60 M 60 75 L 60 106" stroke="#94a3b8" stroke-width="9" stroke-linecap="round" />
-                <!-- Center Horn Hub -->
-                <circle cx="60" cy="60" r="17" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5" />
-                <text x="60" y="64" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="900">4x4</text>
-              </svg>
+            <!-- Mode 1: Interactive Steering Wheel -->
+            <div id="steer-mode-wheel" class="steer-mode-wrap">
+              <div id="steer-wheel" class="steer-wheel-btn" role="slider" aria-label="Steering Wheel">
+                <svg id="steer-svg" viewBox="0 0 120 120">
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#1e293b" stroke-width="14" />
+                  <circle cx="60" cy="60" r="50" fill="none" stroke="#475569" stroke-width="2" />
+                  <path d="M 52 10.5 A 50 50 0 0 1 68 10.5" fill="none" stroke="#ef4444" stroke-width="11" stroke-linecap="butt" />
+                  <path d="M 16 60 L 45 60 M 75 60 L 104 60 M 60 75 L 60 106" stroke="#94a3b8" stroke-width="9" stroke-linecap="round" />
+                  <circle cx="60" cy="60" r="17" fill="#0f172a" stroke="#f59e0b" stroke-width="2.5" />
+                  <text x="60" y="64" text-anchor="middle" fill="#fbbf24" font-size="10" font-weight="900">4x4</text>
+                </svg>
+              </div>
             </div>
-            <div class="steer-hint">← / → STEER</div>
+
+            <!-- Mode 2: Left / Right Arrow Buttons -->
+            <div id="steer-mode-arrows" class="steer-arrows-wrap hidden">
+              <button id="btn-steer-left" class="steer-arrow-btn" type="button" aria-label="Steer Left">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="15 18 9 12 15 6"/>
+                </svg>
+              </button>
+              <button id="btn-steer-right" class="steer-arrow-btn" type="button" aria-label="Steer Right">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 15 12 9 6"/>
+                </svg>
+              </button>
+            </div>
+
+            <!-- Mode 3: Phone Tilt (Gyroscope) Indicator -->
+            <div id="steer-mode-tilt" class="steer-tilt-wrap hidden">
+              <button id="btn-tilt-calibrate" class="tilt-pill" type="button" title="Tap to re-center phone tilt">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="2" width="14" height="20" rx="2" ry="2"/>
+                  <line x1="12" y1="18" x2="12.01" y2="18"/>
+                </svg>
+                <div class="tilt-meter-track">
+                  <div id="tilt-meter-dot" class="tilt-meter-dot"></div>
+                </div>
+                <span class="tilt-label">TILT</span>
+              </button>
+            </div>
           </div>
 
-          <!-- Center: 360° Camera Bar + Speedometer/RPM -->
+          <!-- Center: Compact Camera Switcher + Small Transparent Circular Speedometer -->
           <div class="hud-bottom-center">
             <div class="camera-bar">
               <button class="cam-btn active" data-cam="CHASE_3D">CHASE</button>
-              <button class="cam-btn" data-cam="SIDE_3D">SIDE 3D</button>
+              <button class="cam-btn" data-cam="SIDE_3D">SIDE</button>
               <button class="cam-btn" data-cam="ORBIT_360">360°</button>
               <span id="cam-angle-label" class="cam-angle-tag tabular">274°</span>
             </div>
 
-            <div class="speedo-card">
-              <div class="speedo-dial">
-                <svg width="82" height="50" viewBox="0 0 82 50">
-                  <path d="M 8 44 A 33 33 0 0 1 74 44" fill="none" stroke="#1e293b" stroke-width="7" stroke-linecap="round" />
-                  <path
-                    id="speedo-arc"
-                    d="M 8 44 A 33 33 0 0 1 74 44"
-                    fill="none"
-                    stroke="#f59e0b"
-                    stroke-width="7"
-                    stroke-linecap="round"
-                    stroke-dasharray="104"
-                    stroke-dashoffset="104"
-                  />
-                </svg>
-                <div class="speedo-readout">
-                  <div id="hud-speed" class="speedo-num tabular">0</div>
-                  <div class="speedo-unit">KM/H</div>
-                </div>
-              </div>
-
-              <div class="rpm-cluster">
-                <div class="rpm-label-row">
-                  <span>RPM</span>
-                  <span id="hud-vehicle-short">CRUISER</span>
-                </div>
-                <div id="rpm-bars" class="rpm-bars"></div>
+            <!-- Small Transparent Circular Speedometer ("гирдак беранг") -->
+            <div class="speedo-circle" aria-label="Speedometer">
+              <svg class="speedo-ring-svg" viewBox="0 0 68 68">
+                <circle
+                  cx="34"
+                  cy="34"
+                  r="29"
+                  fill="none"
+                  stroke="rgba(255, 255, 255, 0.24)"
+                  stroke-width="3"
+                />
+                <circle
+                  id="speedo-ring-arc"
+                  cx="34"
+                  cy="34"
+                  r="29"
+                  fill="none"
+                  stroke="rgba(255, 255, 255, 0.9)"
+                  stroke-width="3.2"
+                  stroke-linecap="round"
+                  stroke-dasharray="182.2"
+                  stroke-dashoffset="182.2"
+                  transform="rotate(-90 34 34)"
+                />
+              </svg>
+              <div class="speedo-circle-inner">
+                <div id="hud-speed" class="speedo-circle-num tabular">0</div>
+                <div class="speedo-circle-unit">KM/H</div>
               </div>
             </div>
           </div>
 
-          <!-- Bottom-Right: Nitro, Brake, Gas Pedals -->
+          <!-- Bottom-Right: Brake beside Gas, and NITRO directly ABOVE Gas -->
           <div class="pedals-cluster">
-            <button id="btn-nitro" class="pedal-btn pedal-nitro" type="button">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
-              </svg>
-              <span id="btn-nitro-label" class="pedal-title">NITRO</span>
-              <span class="pedal-key">SPACE</span>
-            </button>
             <button id="btn-brake" class="pedal-btn pedal-brake" type="button">
               <span class="pedal-title">BRAKE</span>
               <span class="pedal-key">↓ / S</span>
             </button>
-            <button id="btn-gas" class="pedal-btn pedal-gas" type="button">
-              <span class="pedal-title">GAS</span>
-              <span class="pedal-key">↑ / W</span>
-            </button>
+            <div class="gas-column">
+              <button id="btn-nitro" class="pedal-btn pedal-nitro" type="button">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M13 2 3 14h9l-1 8 10-12h-9l1-8z"/>
+                </svg>
+                <span id="btn-nitro-label" class="pedal-title">NITRO</span>
+              </button>
+              <button id="btn-gas" class="pedal-btn pedal-gas" type="button">
+                <span class="pedal-title">GAS</span>
+                <span class="pedal-key">↑ / W</span>
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -241,6 +276,7 @@
 
           <div class="btn-row">
             <button id="btn-play" class="btn btn-primary" type="button">START OFF-ROAD CLIMB</button>
+            <button id="btn-title-settings" class="btn btn-secondary btn-small" type="button">SETTINGS</button>
           </div>
         </div>
       </div>
@@ -256,8 +292,65 @@
             <button id="btn-pause-restart" class="btn btn-secondary" type="button">RESTART</button>
           </div>
           <div class="btn-row">
+            <button id="btn-pause-settings" class="btn btn-secondary" type="button">SETTINGS</button>
             <button id="btn-pause-garage" class="btn btn-secondary" type="button">GARAGE &amp; CARS</button>
             <button id="btn-pause-title" class="btn btn-secondary" type="button">MAIN MENU</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS OVERLAY (STEERING MODES: WHEEL / ARROWS / PHONE TILT) -->
+      <div id="overlay-settings" class="overlay hidden">
+        <div class="modal-card">
+          <div class="title-eyebrow">НАСТРОЙКА · CONTROLS</div>
+          <h2 class="modal-title">Steering &amp; Controls</h2>
+          <p class="modal-subtitle">Select how you steer on phone or desktop. Changes save automatically.</p>
+
+          <div class="settings-section-label">ИДОРАКУНИИ ЧАМБАРАК / STEERING MODE</div>
+          <div class="steer-options-grid">
+            <button id="opt-steer-wheel" class="steer-option-card" type="button" data-steer="wheel">
+              <div class="steer-opt-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <circle cx="12" cy="12" r="9"/>
+                  <circle cx="12" cy="12" r="2.5"/>
+                  <line x1="12" y1="14.5" x2="12" y2="21"/>
+                  <line x1="3.5" y1="10" x2="9.6" y2="11.4"/>
+                  <line x1="20.5" y1="10" x2="14.4" y2="11.4"/>
+                </svg>
+              </div>
+              <div class="steer-opt-title">Чамбарак</div>
+              <div class="steer-opt-sub">Steering Wheel</div>
+            </button>
+
+            <button id="opt-steer-arrows" class="steer-option-card" type="button" data-steer="arrows">
+              <div class="steer-opt-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="9 18 3 12 9 6"/>
+                  <polyline points="15 18 21 12 15 6"/>
+                </svg>
+              </div>
+              <div class="steer-opt-title">Стрелка</div>
+              <div class="steer-opt-sub">Left / Right ◀ ▶</div>
+            </button>
+
+            <button id="opt-steer-tilt" class="steer-option-card" type="button" data-steer="tilt">
+              <div class="steer-opt-icon">
+                <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="6" y="2" width="12" height="20" rx="2"/>
+                  <line x1="12" y1="18" x2="12.01" y2="18"/>
+                </svg>
+              </div>
+              <div class="steer-opt-title">Бо телефон</div>
+              <div class="steer-opt-sub">Tilt Gyroscope</div>
+            </button>
+          </div>
+
+          <div id="tilt-status-note" class="tilt-status-note hidden">
+            Tilt your phone left/right to steer. Tap the TILT badge during play to re-center.
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-settings-done" class="btn btn-primary" type="button">SAVE &amp; CLOSE</button>
           </div>
         </div>
       </div>
